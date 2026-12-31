@@ -9,8 +9,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -155,12 +157,26 @@ public class GitRunner {
             if (process.exitValue() != 0) {
                 throw new GitFailure("código " + process.exitValue());
             }
-            var bytes = output.join();
+            var bytes = output.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (bytes.length > MAX_OUTPUT) {
                 throw new GitFailure("tamanho");
             }
             return new ByteArrayInputStream(bytes);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new GitFailure("saída");
         } finally {
+            stop(process);
+        }
+    }
+
+    /**
+     * Encerra o Git que passou do tempo e o que ele iniciou.
+     *
+     * <p>Não faz nada se ele já terminou: o Windows reaproveita números de processo, e os
+     * "descendentes" de um processo encerrado podem ser programas do usuário.
+     */
+    static void stop(Process process) {
+        if (process.isAlive()) {
             process.descendants().forEach(ProcessHandle::destroyForcibly);
             process.destroyForcibly();
         }

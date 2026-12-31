@@ -31,6 +31,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Interface abre um endereço qualquer | Só `https://github.com/` | `github-url.test.ts` |
 | `git status` executa programa do repositório | `fsmonitor`, hooks, filtros, submódulos, rede e download sob demanda anulados; provado com repositórios hostis e controle no Git comum | `GitApiTest` |
 | Repositório faz o Windows enviar credenciais à rede | Recusa de caminhos de rede em `.git`, `alternates` e configuração | `GitApiTest` |
+| Encerrar um programa do usuário por engano | Só encerra o Git enquanto ele está rodando; o Windows reaproveita números de processo | `GitRunnerTest` |
 | Executar um `git.exe` plantado | Caminho absoluto, sem procurar na pasta do projeto | `programs.test.ts` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
 | Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
