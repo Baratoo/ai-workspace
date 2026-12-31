@@ -47,6 +47,32 @@ class ProjectApiTest extends BackendTest {
         assertThat(project.at("/markers/technologies/0").asString()).isEqualTo("Java (Maven)");
     }
 
+    @EnabledOnOs(OS.WINDOWS)
+    @Test
+    void personalConfigurationIsNeverAProject() throws Exception {
+        TestFiles.write(base.resolve("usuario/pom.xml"), "");
+        TestFiles.createJunction(base.resolve("usuario/.claude"), CLAUDE_HOME);
+        Files.createDirectories(CLAUDE_HOME.resolve("skills"));
+        for (var path :
+                List.of(base.resolve("usuario"), CLAUDE_HOME, CLAUDE_HOME.resolve("skills"))) {
+            var response = post("/api/projects/individual", Map.of("path", path.toString()));
+            assertThat(body(response).path("code").asString(""))
+                    .as(path + response.body())
+                    .isEqualTo("PERSONAL_CONFIG");
+        }
+        var directory = authorize(base);
+        assertThat(get(DIRECTORIES + "/" + directory + "/candidates").get("candidates")).isEmpty();
+        assertThat(addFrom(directory, "usuario").statusCode()).isEqualTo(422);
+
+        // Cadastrado antes de virar a pasta pessoal: deixa de ser lido e gravado.
+        var later = Files.createDirectory(base.resolve("depois"));
+        var id = addProject(later);
+        TestFiles.createJunction(later.resolve(".claude"), CLAUDE_HOME);
+        assertThat(projectAt(later).get("available").asBoolean()).isFalse();
+        assertThat(send(request("/api/resources?kind=SKILL&projectId=" + id)).body())
+                .doesNotContain(CLAUDE_HOME.toString());
+    }
+
     @Test
     void sameFolderAddedBothWaysIsOneProject() throws Exception {
         TestFiles.write(base.resolve("api/pom.xml"), "");

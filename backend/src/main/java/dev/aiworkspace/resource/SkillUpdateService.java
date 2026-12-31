@@ -94,18 +94,22 @@ class SkillUpdateService {
                                 ref,
                                 ImportService.origin(
                                         comparison.remote(), comparison.path(), files)));
-        return overwritten.isEmpty()
-                ? preview
-                : new Preview(
-                        preview.id(),
-                        preview.title(),
-                        List.of(
-                                "Você alterou estes arquivos, e a versão da origem vai substituí-los: "
-                                        + String.join(", ", overwritten)
-                                        + "."),
-                        preview.widens(),
-                        preview.fingerprint(),
-                        preview.files());
+        if (overwritten.isEmpty()) {
+            return preview;
+        }
+        var warnings = new ArrayList<String>();
+        warnings.add(
+                "Você alterou estes arquivos, e a versão da origem vai substituí-los: "
+                        + String.join(", ", overwritten)
+                        + ".");
+        warnings.addAll(preview.warnings());
+        return new Preview(
+                preview.id(),
+                preview.title(),
+                warnings,
+                preview.widens(),
+                preview.fingerprint(),
+                preview.files());
     }
 
     private Comparison compare(ResourceRef ref) {

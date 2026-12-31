@@ -19,14 +19,18 @@ public final class FrontMatterEditor {
         if (!before.valid() || !key.matches("[A-Za-z][A-Za-z0-9_-]*")) {
             throw invalid();
         }
-        var hasHeader = text.startsWith("---\n");
+        var opening = FrontMatter.openingLength(text);
+        var hasHeader = opening > 0;
         if (!hasHeader && value == null) {
             return text;
         }
-        var end = hasHeader ? text.indexOf("\n---", 3) + 1 : 0;
-        var header = hasHeader ? text.substring(4, end) : "";
+        var end = hasHeader ? text.indexOf("\n---", opening - 1) + 1 : 0;
+        var header = hasHeader ? text.substring(opening, end) : "";
         var rest = hasHeader ? text.substring(end) : "---\n" + text;
-        var result = "---\n" + replace(header, key, value) + rest;
+        var result =
+                (hasHeader ? text.substring(0, opening) : "---\n")
+                        + replace(header, key, value)
+                        + rest;
 
         var after = FrontMatter.parse(result);
         var expected = new java.util.LinkedHashMap<Object, Object>(before.fields());

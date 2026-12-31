@@ -11,6 +11,7 @@ import dev.aiworkspace.git.GitStatus.State;
 import dev.aiworkspace.shared.ApiException;
 import dev.aiworkspace.shared.TextDocument;
 import dev.aiworkspace.workspace.SafeReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -102,11 +103,9 @@ public class GitService {
      * @param path relativo ao repositório
      */
     public FileVersions file(
-            String projectId, String from, String to, String oldPath, String path) {
-        insideProject(path);
-        if (oldPath != null) {
-            insideProject(oldPath);
-        }
+            String projectId, String from, String to, String rawOldPath, String rawPath) {
+        var path = insideProject(rawPath);
+        var oldPath = rawOldPath == null ? null : insideProject(rawOldPath);
         var repository = git.require(projectId);
         var before = from == null ? null : from + ":" + (oldPath == null ? path : oldPath);
         var after = to == null ? null : to + ":" + path;
@@ -123,14 +122,33 @@ public class GitService {
                         ? reader.readBytes(repository.safe().workTree(), path, GitReader.MAX_BLOB)
                         : null;
         return versions(
-                path,
+                isConfiguration(path)
+                        || (oldPath != null && isConfiguration(oldPath))
+                        || (disk != null && isConfiguration(realPath(repository, path))),
                 before == null ? null : blobs.get(before),
                 to == null ? disk : blobs.get(after));
     }
 
-    static FileVersions versions(String path, byte[] before, byte[] after) {
-        var beforeText = text(path, before);
-        var afterText = text(path, after);
+    /** Ajustes e MCP podem ter credenciais, e o Windows aceita o nome em qualquer caixa. */
+    private static boolean isConfiguration(String path) {
+        return path.matches("(?is)(.*/)?(\\.mcp|\\.claude/settings[^/]*|\\.claude)\\.json");
+    }
+
+    /**
+     * O nome verdadeiro no disco: um link ou nome curto (SETTIN~1) não esconde o que o arquivo é.
+     */
+    private static String realPath(Repository repository, String path) {
+        try {
+            var root = repository.safe().workTree();
+            return root.relativize(root.resolve(path).toRealPath()).toString().replace('\\', '/');
+        } catch (IOException e) {
+            throw ApiException.accessDenied();
+        }
+    }
+
+    private static FileVersions versions(boolean configuration, byte[] before, byte[] after) {
+        var beforeText = text(configuration, before);
+        var afterText = text(configuration, after);
         var readable =
                 (before == null || beforeText != null)
                         && (after == null || afterText != null)
@@ -139,7 +157,7 @@ public class GitService {
                 readable ? beforeText : null, readable ? afterText : null, readable);
     }
 
-    private static String text(String path, byte[] content) {
+    private static String text(boolean configuration, byte[] content) {
         if (content == null) {
             return null;
         }
@@ -147,8 +165,6 @@ public class GitService {
         if (document.text().isEmpty() && document.problem() != null) {
             return null;
         }
-        var configuration =
-                path.endsWith(".mcp.json") || path.matches("(.*/)?\\.claude/settings[^/]*\\.json");
         return configuration ? ChangeService.maskJson(document.text()) : document.text();
     }
 
@@ -196,7 +212,8 @@ public class GitService {
     }
 
     private static String insideProject(String path) {
-        var normalized = path.replace('\\', '/');
+        var normalized =
+                path.replace('\\', '/').replaceAll("/{2,}", "/").replaceAll("(^|/)(\\./)+", "$1");
         if (normalized.startsWith("/")
                 || normalized.contains(":")
                 || Stream.of(normalized.split("/"))

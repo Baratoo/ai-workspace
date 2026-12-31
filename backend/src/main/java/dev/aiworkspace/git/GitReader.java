@@ -35,8 +35,11 @@ public class GitReader {
     private static final List<String> SAFE_DIFF =
             List.of("--no-ext-diff", "--no-textconv", "--no-color", "--ignore-submodules=all");
 
+    /** Separado por NUL, o único caractere que um commit não pode conter. */
     private static final String FORMAT =
-            "--format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%cI%x1f%s%x1f%b%x1f";
+            "--format=@%x00%H%x00%P%x00%an%x00%ae%x00%ct%x00%s%x00%b%x00";
+
+    private static final String COMMIT = "@";
 
     private static final int MAX_FILES = 2_000;
     public static final int MAX_BLOB = 1024 * 1024;
@@ -281,7 +284,7 @@ public class GitReader {
                         List.of(
                                 "for-each-ref",
                                 "--sort=-committerdate",
-                                "--format=%(refname)%1f%(objectname)%1f%(upstream)%1f%(committerdate:iso-strict)%1f%(HEAD)%1f%(symref)",
+                                "--format=%(refname)%1f%(objectname)%1f%(upstream)%1f%(committerdate:unix)%1f%(HEAD)%1f%(symref)",
                                 "refs/heads",
                                 "refs/remotes"));
         var branches = new ArrayList<Branch>();
@@ -298,9 +301,7 @@ public class GitReader {
                             parts[4].equals("*"),
                             parts[1],
                             parts[2].isEmpty() ? null : shortName(parts[2]),
-                            parts[3].isEmpty()
-                                    ? null
-                                    : java.time.OffsetDateTime.parse(parts[3]).toInstant()));
+                            parts[3].isEmpty() ? null : instant(parts[3])));
         }
         return branches;
     }
@@ -333,6 +334,7 @@ public class GitReader {
             return git.runIn(
                             repository.project(),
                             repository.safe().gitDirectory(),
+                            repository.safe().commonDirectory(),
                             repository.safe().workTree(),
                             arguments,
                             repository.safe().overrides(),
@@ -346,36 +348,54 @@ public class GitReader {
     // Leitura das saídas
     // ---------------------------------------------------------------------------
 
+    /** Lê por posição: nada escrito em um commit se confunde com o começo de outro. */
     private static List<Commit> parseLog(String output, boolean withFiles) {
         var commits = new ArrayList<Commit>();
-        for (var record : output.split("\u001e")) {
-            var parts = record.split("\u001f", -1);
-            if (parts.length < 8) {
-                continue;
-            }
-            var files = withFiles ? parseFiles(List.of(parts[7].split("\0")), 0).files() : null;
+        var tokens = List.of(output.split("\0", -1));
+        var index = parseFiles(tokens, 0).end();
+        while (index + 7 < tokens.size()) {
+            var parents = tokens.get(index + 2);
+            var files = parseFiles(tokens, index + 8);
             commits.add(
                     new Commit(
-                            parts[0],
-                            parts[1].isEmpty() ? List.of() : List.of(parts[1].split(" ")),
-                            parts[2],
-                            parts[3],
-                            java.time.OffsetDateTime.parse(parts[4]).toInstant(),
-                            parts[5],
-                            parts[6].strip(),
-                            files));
+                            tokens.get(index + 1),
+                            parents.isEmpty() ? List.of() : List.of(parents.split(" ")),
+                            tokens.get(index + 3),
+                            tokens.get(index + 4),
+                            instant(tokens.get(index + 5)),
+                            tokens.get(index + 6),
+                            tokens.get(index + 7).strip(),
+                            withFiles ? files.files() : null));
+            index = files.end();
         }
         return commits;
     }
 
-    private record Parsed(List<ChangedFile> files) {}
+    /** Uma data absurda, que o Git aceita, não pode impedir a leitura das outras. */
+    private static Instant instant(String seconds) {
+        try {
+            var value = Long.parseLong(seconds.strip());
+            return Instant.ofEpochSecond(Math.clamp(value, 0, 253_402_300_799L));
+        } catch (NumberFormatException e) {
+            return Instant.EPOCH;
+        }
+    }
+
+    /**
+     * @param end posição do próximo commit, ou o fim
+     */
+    private record Parsed(List<ChangedFile> files, int end) {}
 
     /** {@code M\0caminho\0} ou {@code R100\0antigo\0novo\0}. */
     private static Parsed parseFiles(List<String> tokens, int start) {
         var files = new ArrayList<ChangedFile>();
         for (var index = start; index < tokens.size(); index++) {
             var status = tokens.get(index).strip();
-            if (status.isEmpty() || index + 1 >= tokens.size()) {
+            if (status.equals(COMMIT)) {
+                return new Parsed(files, index);
+            }
+            if (status.isEmpty()
+                    || index + ("RC".indexOf(status.charAt(0)) < 0 ? 1 : 2) >= tokens.size()) {
                 continue;
             }
             switch (status.charAt(0)) {
@@ -392,7 +412,7 @@ public class GitReader {
                 default -> files.add(new ChangedFile(Change.MODIFIED, tokens.get(++index), null));
             }
         }
-        return new Parsed(files);
+        return new Parsed(files, tokens.size());
     }
 
     private static String shortName(String reference) {

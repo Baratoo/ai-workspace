@@ -168,7 +168,10 @@ class TimelineApiTest extends GitTest {
                 .containsExactly("LOCAL ", "COMMIT repo");
         assertThat(changes(entries.get(0))).containsExactly("SKILL ADDED minha []");
 
+        var local = "/api/timeline/local/" + entries.get(0).get("localId").asString();
+        assertThat(send(request(local)).statusCode()).isEqualTo(200);
         send(request("/api/personal-config").DELETE());
+        assertThat(send(request(local)).statusCode()).isEqualTo(404);
         assertThat(titles(get("/api/timeline"))).containsExactly("instruções");
     }
 

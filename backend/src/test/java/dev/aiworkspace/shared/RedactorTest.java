@@ -2,6 +2,7 @@ package dev.aiworkspace.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,6 +25,22 @@ class RedactorTest {
             })
     void hidesCredentials(String text) {
         assertThat(Redactor.redact(text)).doesNotContain("SEGREDO123").contains("•••");
+    }
+
+    /** Conteúdo hostil não pode prender o serviço. */
+    @Test
+    void analyzesHostileTextQuickly() {
+        for (var unit : List.of("a", "a-", "token=", "token ", " ", "a:", "Bearer ", "\"")) {
+            var text = unit.repeat(200_000);
+            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+                    java.time.Duration.ofSeconds(5),
+                    () -> {
+                        Redactor.redact(text);
+                        Redactor.secretLines(text);
+                        Redactor.isSensitiveName(text);
+                    },
+                    unit);
+        }
     }
 
     @Test

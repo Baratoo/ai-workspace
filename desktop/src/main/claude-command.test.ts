@@ -97,3 +97,10 @@ it('lê o valor do registro', () => {
   ).toBe('{"model": "opus"}');
   expect(registryValue('ERROR')).toBeNull();
 });
+
+it('nunca consulta um caminho de rede ao procurar programas', () => {
+  const commands = ['\\\\servidor.invalid\\x\\y', '//servidor.invalid/x/y.exe', '\\\\?\\UNC\\s\\x'];
+  const started = Date.now();
+  expect(missingFrom({}, [], commands).commands).toEqual([]);
+  expect(Date.now() - started).toBeLessThan(100);
+});

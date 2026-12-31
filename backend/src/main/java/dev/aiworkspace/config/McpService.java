@@ -134,6 +134,7 @@ class McpService {
             JsonNode server) {
         var warnings = new ArrayList<String>();
         if (server != null) {
+            warnings.addAll(McpServers.warnings("deste projeto", server));
             if (McpServers.type(server).equals("stdio")) {
                 warnings.add(
                         "O Claude Code vai iniciar este programa no seu computador depois que você"

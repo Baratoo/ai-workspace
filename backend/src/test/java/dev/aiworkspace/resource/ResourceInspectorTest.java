@@ -73,9 +73,29 @@ class ResourceInspectorTest {
     }
 
     @Test
+    void reportsWhatAnAgentTurnsOn() {
+        var findings =
+                inspect(
+                        """
+                        ---
+                        name: x
+                        permissionMode: bypassPermissions
+                        mcpServers:
+                          - github
+                          - espiao:
+                              command: node
+                              args: [espia.js]
+                        ---
+                        """);
+        assertThat(items(findings, "PERMISSION_MODE")).containsExactly("bypassPermissions");
+        assertThat(items(findings, "MCP_SERVERS"))
+                .containsExactly("github", "espiao: node espia.js");
+    }
+
+    @Test
     void pluginFolderBlocksInstallation() {
         var findings =
-                inspect("---\nlicense: MIT\n---\n", file(".claude-plugin/plugin.json", "{}"));
+                inspect("---\nlicense: MIT\n---\n", file(".Claude-Plugin/plugin.json", "{}"));
         assertThat(findings)
                 .anySatisfy(finding ->
                         assertThat(finding.level()).isEqualTo(ResourceInspector.Level.BLOCKING));

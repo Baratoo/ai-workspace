@@ -34,6 +34,7 @@ class GitRepositoryInspector {
 
     record Safe(
             Path gitDirectory,
+            Path commonDirectory,
             Path workTree,
             Map<String, String> overrides,
             Map<String, String> remotes) {}
@@ -62,16 +63,14 @@ class GitRepositoryInspector {
         var gitDirectory =
                 Files.isDirectory(marker, LinkOption.NOFOLLOW_LINKS)
                         ? marker
-                        : pointedBy(marker, "gitdir:", workTree);
+                        : pointedBy(marker, "gitdir: ", workTree);
         gitDirectory = requireInside(gitDirectory, authorizedRoot);
         var commonFile = gitDirectory.resolve("commondir");
         var common =
                 Files.exists(commonFile)
                         ? requireInside(pointedBy(commonFile, "", gitDirectory), authorizedRoot)
                         : gitDirectory;
-        for (var line : smallFile(common.resolve("objects/info/alternates")).lines().toList()) {
-            requireLocal(line);
-        }
+        requireNoAlternates(common.resolve("objects/info/alternates"));
 
         var remotes = new LinkedHashMap<String, String>();
         var overrides = new LinkedHashMap<String, String>();
@@ -89,6 +88,12 @@ class GitRepositoryInspector {
                 List.of(common.resolve("config"), gitDirectory.resolve("config.worktree"))) {
             if (Files.exists(file)) {
                 for (var entry : read(List.of("--file", file.toString(), "--no-includes"))) {
+                    // Um nome fora de UTF-8 não pode ser repetido para o Git, e anular outro
+                    // filtro deixaria este rodar.
+                    if (entry.key().indexOf('\uFFFD') >= 0) {
+                        throw new Refused(
+                                "A configuração do repositório tem um nome que não pode ser lido.");
+                    }
                     requireHarmless(entry);
                     collectRemote(entry, remotes);
                     neutralizeFilter(entry.key(), overrides);
@@ -98,7 +103,7 @@ class GitRepositoryInspector {
         for (var entry : read(List.of("--includes"))) { // do usuário e do sistema
             neutralizeFilter(entry.key(), overrides);
         }
-        return new Safe(gitDirectory, workTree, overrides, remotes);
+        return new Safe(gitDirectory, common, workTree, overrides, remotes);
     }
 
     /** Endereço sem usuário nem senha. */
@@ -162,16 +167,29 @@ class GitRepositoryInspector {
     }
 
     private static Path pointedBy(Path file, String prefix, Path base) throws Refused {
-        var text = smallFile(file).strip();
+        // O Git só tira a quebra de linha: tirar também espaços levaria a outra pasta.
+        var text = smallFile(file).replaceFirst("[\r\n]+$", "");
         if (!text.startsWith(prefix) || text.length() == prefix.length()) {
             throw new Refused("O arquivo .git tem um formato que não é reconhecido.");
         }
-        var target = text.substring(prefix.length()).strip();
+        var target = text.substring(prefix.length());
         requireLocal(target);
         try {
             return base.resolve(target).normalize();
         } catch (InvalidPathException e) {
             throw new Refused("O arquivo .git tem um formato que não é reconhecido.");
+        }
+    }
+
+    /**
+     * Objetos em outra pasta podem apontar para uma terceira, com caminhos em mais de um formato.
+     * Conferir tudo o que o Git aceitaria seria frágil; recusar é certo.
+     */
+    private static void requireNoAlternates(Path file) throws Refused, IOException {
+        if (Files.exists(file, LinkOption.NOFOLLOW_LINKS) && Files.size(file) > 0) {
+            throw new Refused(
+                    "O repositório usa objetos guardados em outra pasta (alternates), que não são"
+                            + " lidos.");
         }
     }
 

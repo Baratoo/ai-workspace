@@ -88,6 +88,27 @@ class ImportApiTest extends BackendTest {
     }
 
     @Test
+    void importAndUpdateSayWhenTheyWiden() throws Exception {
+        GITHUB.file("deploy/SKILL.md", SKILL);
+        var source = open(REPOSITORY);
+        var preview = prepare(source, "deploy");
+        assertThat(preview.get("widens").asBoolean()).isFalse();
+        install(source, preview);
+
+        GITHUB.publish(NEW_COMMIT);
+        GITHUB.file("deploy/SKILL.md", SKILL.replace("license", "allowed-tools: Bash\nlicense"));
+        write(project.resolve(".claude/skills/deploy/SKILL.md"), "minha");
+        var update = body(post("/api/resources/update", Map.of("ref", ref("deploy"))));
+        assertThat(update.get("widens").asBoolean()).isTrue();
+        assertThat(update.get("warnings").toString()).contains("Você alterou", "(Bash)");
+
+        FileSystemUtils.deleteRecursively(project.resolve(".claude"));
+        var again = prepare(open(REPOSITORY), "deploy");
+        assertThat(again.get("widens").asBoolean()).isTrue();
+        assertThat(again.get("warnings")).isEmpty(); // já estão nos pontos de atenção
+    }
+
+    @Test
     void removesAndUndoesKeepingTheOriginAndLocalFiles() throws Exception {
         GITHUB.file("SKILL.md", "---\nname: raiz\n---\nx").file("a/b.txt", "b");
         var source = open(REPOSITORY);

@@ -171,7 +171,11 @@ class SettingsReader {
                     .map(field ->
                             field.getKey()
                                     + ": "
-                                    + String.join(", ", describe(field.getKey(), field.getValue())))
+                                    + (name.equals("env") || name.equals("headers")
+                                            ? Redactor.HIDDEN
+                                            : String.join(
+                                                    ", ",
+                                                    describe(field.getKey(), field.getValue()))))
                     .toList();
         }
         return List.of(describeInline(value));

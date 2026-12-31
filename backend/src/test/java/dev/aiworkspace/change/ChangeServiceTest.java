@@ -29,6 +29,8 @@ class ChangeServiceTest extends BackendTest {
     @Autowired ChangeService changes;
     @Autowired OperationRepository operations;
     @Autowired FailingListener listener;
+    @Autowired ChangeCleanup cleanup;
+    @Autowired ObjectStore objects;
 
     @Value("${app.data-dir}")
     Path data;
@@ -116,6 +118,56 @@ class ChangeServiceTest extends BackendTest {
         assertThat(files()).containsExactly("a.md", "b.md");
         assertThat(root.resolve("a.md")).hasContent("um");
         assertThat(operations.find(projectId, 10)).isEmpty();
+    }
+
+    @Test
+    void aCrashInTheMiddleGoesBackOnTheNextStart() throws Exception {
+        crash(
+                change("a.md", "um", "UM"),
+                change("n.md", null, "novo"),
+                change("b.md", "dois", null));
+        write(root.resolve("a.md"), "UM");
+        write(root.resolve("n.md"), "novo"); // caiu antes de apagar b.md
+        assertThat(operations.find(projectId, 10)).isEmpty();
+
+        cleanup.clean();
+
+        assertThat(files()).containsExactly("a.md", "b.md");
+        assertThat(root.resolve("a.md")).hasContent("um");
+        var operation = operations.find(projectId, 10).getFirst();
+        assertThat(operation.title()).isEqualTo("Interrompida: Teste");
+        assertThat(operation.undoneAt()).isNotNull();
+        assertThat(operations.lastWritten(root.toString(), "a.md")).isEmpty();
+        assertThat(operations.pending()).isEmpty();
+    }
+
+    @Test
+    void recoveryNeverOverwritesLaterChangesAndKeepsTheOriginal() throws Exception {
+        crash(change("a.md", "um", "UM"), change("b.md", "dois", "DOIS"));
+        write(root.resolve("a.md"), "UM");
+        write(root.resolve("b.md"), "editado depois");
+
+        cleanup.clean();
+
+        assertThat(root.resolve("a.md")).hasContent("um");
+        assertThat(root.resolve("b.md")).hasContent("editado depois");
+        var operation = operations.find(projectId, 10).getFirst();
+        assertThat(operation.undoneAt()).isNull();
+        assertThat(changes.files(operation.id())).extracting("before").contains("dois");
+    }
+
+    /** O que fica no banco e no cofre se o aplicativo cair logo depois de começar a gravar. */
+    private void crash(FileChange... files) {
+        var stored =
+                java.util.Arrays.stream(files)
+                        .map(file ->
+                                new OperationRepository.StoredFile(
+                                        root,
+                                        file.path(),
+                                        file.before() == null ? null : objects.put(file.before()),
+                                        file.after() == null ? null : objects.put(file.after())))
+                        .toList();
+        operations.insertPending(java.util.UUID.randomUUID().toString(), draft(files), stored);
     }
 
     @Test

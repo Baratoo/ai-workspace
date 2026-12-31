@@ -35,6 +35,7 @@ public class ChangeService {
     private final OperationRepository operations;
     private final WritableRoots roots;
     private final List<ChangeListener> listeners;
+    private final List<WideningCheck> widening;
     private final TransactionTemplate transaction;
 
     private record Pending(Draft draft, String fingerprint, String undoOf) {}
@@ -53,12 +54,14 @@ public class ChangeService {
             OperationRepository operations,
             WritableRoots roots,
             List<ChangeListener> listeners,
+            List<WideningCheck> widening,
             TransactionTemplate transaction) {
         this.writer = writer;
         this.objects = objects;
         this.operations = operations;
         this.roots = roots;
         this.listeners = listeners;
+        this.widening = widening;
         this.transaction = transaction;
     }
 
@@ -72,6 +75,7 @@ public class ChangeService {
     public record PreviewFile(
             String path, Action action, String before, String after, boolean readable) {}
 
+    /** Com {@code widens}, a interface pede uma confirmação própria. */
     public record Preview(
             String id,
             String title,
@@ -97,7 +101,6 @@ public class ChangeService {
                         draft.title(),
                         files,
                         draft.warnings(),
-                        draft.widens(),
                         draft.meta());
         var id = UUID.randomUUID().toString();
         var fingerprint = fingerprint(files);
@@ -108,7 +111,8 @@ public class ChangeService {
                 id,
                 ready.title(),
                 ready.warnings(),
-                ready.widens(),
+                files.stream()
+                        .anyMatch(file -> widening.stream().anyMatch(check -> check.widens(file))),
                 fingerprint,
                 files.stream().map(ChangeService::preview).toList());
     }
@@ -136,6 +140,7 @@ public class ChangeService {
                                         store(file.before()),
                                         store(file.after())))
                         .toList();
+        operations.insertPending(operation, draft, stored);
         var done = new ArrayList<FileChange>();
         try {
             for (var file : draft.files()) {
@@ -143,7 +148,7 @@ public class ChangeService {
                 done.add(file);
             }
             transaction.executeWithoutResult(status -> {
-                operations.insert(operation, draft, stored);
+                operations.markDone(operation);
                 if (change.undoOf() == null) {
                     listeners.forEach(listener -> listener.applied(draft));
                 } else {
@@ -152,7 +157,7 @@ public class ChangeService {
                 }
             });
         } catch (RuntimeException e) {
-            rollBack(done, e);
+            rollBack(operation, done, e);
             throw e;
         }
         synchronized (pending) {
@@ -190,7 +195,6 @@ public class ChangeService {
                         "Desfazer: " + operation.title(),
                         files,
                         List.of(),
-                        false,
                         operation.meta()),
                 operationId);
     }
@@ -208,13 +212,51 @@ public class ChangeService {
                 .toList();
     }
 
+    /**
+     * Termina o que uma queda do aplicativo deixou pela metade: cada arquivo já gravado volta ao
+     * que era. O que mudou por fora depois não é tocado, e o original continua no histórico.
+     */
+    synchronized void recover() {
+        for (var operation : operations.pending()) {
+            var recovered = true;
+            for (var file : operations.files(operation.id()).reversed()) {
+                try {
+                    recovered &= recover(file);
+                } catch (RuntimeException e) { // pasta retirada, link ou original ilegível
+                    recovered = false;
+                }
+            }
+            operations.markInterrupted(operation.id(), recovered);
+            LoggerFactory.getLogger(ChangeService.class)
+                    .warn("Operação interrompida; voltou ao que era: {}", recovered);
+        }
+    }
+
+    private boolean recover(StoredFile file) {
+        roots.requireWritable(file.root());
+        var before = load(file.before());
+        if (writer.matches(file.root(), file.path(), hash(before))) {
+            return true; // a queda foi antes deste arquivo
+        }
+        var after = load(file.after());
+        if (!writer.matches(file.root(), file.path(), hash(after))) {
+            return false;
+        }
+        write(new FileChange(file.root(), file.path(), after, before));
+        return true;
+    }
+
+    private static String hash(byte[] content) {
+        return content == null ? null : Hashes.sha256(content);
+    }
+
     /** Registra algo que o aplicativo fez por outro caminho, sem conteúdo para desfazer. */
     public void record(Draft draft) {
         operations.insert(UUID.randomUUID().toString(), draft, List.of());
     }
 
     private void write(FileChange file) {
-        var expected = file.before() == null ? null : Hashes.sha256(file.before());
+        var expected = hash(file.before());
         if (file.after() == null) {
             writer.delete(file.root(), file.path(), expected);
         } else {
@@ -222,7 +264,7 @@ public class ChangeService {
         }
     }
 
-    private void rollBack(List<FileChange> done, RuntimeException cause) {
+    private void rollBack(String operation, List<FileChange> done, RuntimeException cause) {
         var failed = new ArrayList<String>();
         for (var file : done.reversed()) {
             try {
@@ -231,7 +273,10 @@ public class ChangeService {
                 failed.add(file.path());
             }
         }
-        if (!failed.isEmpty()) {
+        if (failed.isEmpty()) {
+            operations.delete(operation);
+        } else {
+            operations.markInterrupted(operation, false); // guarda os originais no histórico
             LoggerFactory.getLogger(ChangeService.class)
                     .error("Alteração interrompida sem poder voltar {} arquivos", failed.size());
             var error =

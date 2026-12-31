@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.util.FileSystemUtils;
 import tools.jackson.databind.JsonNode;
 
 class GitApiTest extends GitTest {
@@ -100,6 +101,45 @@ class GitApiTest extends GitTest {
         assertHarmless(2);
     }
 
+    /** Lido como UTF-8, o nome vira outro, e o filtro anulado não seria o que o Git executa. */
+    @Test
+    void refusesFilterWithUnreadableName() throws Exception {
+        var latin = java.nio.charset.StandardCharsets.ISO_8859_1;
+        Files.write(repository.resolve(".gitattributes"), "* filter=\u00ff\n".getBytes(latin));
+        var config = repository.resolve(".git/config");
+        var hostile =
+                Files.readString(config) + "[filter \"\u00ff\"]\n\tclean = \"" + attack() + "\"\n";
+        Files.write(config, hostile.getBytes(latin));
+        write(repository.resolve("a.txt"), "ab\n");
+        assertRefusedAttack();
+    }
+
+    /** O Git mantém o espaço do nome; tirá-lo levaria a inspecionar outra pasta. */
+    @Test
+    void readsTheSameCommonDirectoryAsGit() throws Exception {
+        var git = repository.resolve(".git");
+        var copy = base.resolve("comum");
+        FileSystemUtils.copyRecursively(git, copy);
+        FileSystemUtils.copyRecursively(copy, git.resolve("x"));
+        FileSystemUtils.copyRecursively(copy, git.resolve(" x"));
+        write(repository.resolve(".gitattributes"), "* filter=mal\n");
+        write(
+                git.resolve(" x/config"),
+                Files.readString(git.resolve("config"))
+                        + "[filter \"mal\"]\n\tclean = \""
+                        + attack()
+                        + "\"\n");
+        write(git.resolve("commondir"), " x\n");
+        write(repository.resolve("a.txt"), "ab\n");
+
+        Files.deleteIfExists(marker());
+        execute(repository, "status");
+        assertThat(marker()).as("controle").exists();
+        Files.delete(marker());
+        status(repository);
+        assertThat(marker()).doesNotExist();
+    }
+
     @Test
     void doesNotRunFiltersOfWorktreeConfiguration() throws Exception {
         write(repository.resolve(".gitattributes"), "*.txt filter=mal\n");
@@ -151,14 +191,30 @@ class GitApiTest extends GitTest {
 
         var alternates = Files.createDirectory(base.resolve("alternativo"));
         run(alternates, "init");
-        write(alternates.resolve(".git/objects/info/alternates"), "\\\\servidor.invalid\\x\n");
-        assertThat(state(alternates)).isEqualTo("REFUSED");
+        for (var line :
+                List.of(
+                        "\\\\servidor.invalid\\x\n",
+                        "\"\\057\\057servidor.invalid/x\"\n",
+                        "# comentário\n".repeat(6_000) + "//servidor.invalid/x\n",
+                        base.resolve("outro").toString())) {
+            write(alternates.resolve(".git/objects/info/alternates"), line);
+            assertThat(state(alternates)).isEqualTo("REFUSED");
+        }
     }
 
     @Test
     void refusesRepositoryStoredOutsideTheAuthorizedFolder() throws Exception {
         git("worktree", "add", base.resolve("copia").toString());
         assertThat(state(base.resolve("copia"))).isEqualTo("REFUSED");
+    }
+
+    private void assertRefusedAttack() throws Exception {
+        Files.deleteIfExists(marker());
+        execute(repository, "status");
+        assertThat(marker()).as("controle").exists();
+        Files.delete(marker());
+        assertThat(state(repository)).isEqualTo("REFUSED");
+        assertThat(marker()).doesNotExist();
     }
 
     /** Controle: com o Git comum o ataque funciona; pelo aplicativo, não. */
