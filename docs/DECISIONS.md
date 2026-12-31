@@ -23,3 +23,5 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 | 17 | Projeto individual também cria uma pasta autorizada, que some com ele | Uma única regra de acesso para tudo | Duas formas de autorização |
 | 18 | Projetos encontrados entram após confirmação | O usuário descarta o que não interessa | Entrada automática |
 | 19 | Terminal aberto por `cmd /c start` com argumentos fixos e a pasta como diretório de trabalho | O Node não cria janela de console no Windows; assim o nome da pasta nunca é interpretado | Montar o comando com o caminho |
+| 20 | Regras de settings.json em tabela gerada da referência oficial (`settings-keys.tsv`) | 265 chaves com escopo e tipo, sem depender de memória | Codificar regras à mão |
+| 21 | Estado "não verificado" quando a documentação não define o resultado | Errar com aparência de certeza é pior que não saber | Supor a regra mais provável |

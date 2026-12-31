@@ -28,6 +28,12 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | `~/.claude/skills/synced` é reservado às Skills do claude.ai | [skills](https://code.claude.com/docs/en/skills) |
 | Subagents: o do projeto vence o pessoal, ao contrário das Skills | [sub-agents](https://code.claude.com/docs/en/sub-agents) |
 | MCP: local e usuário em `~/.claude.json`; projeto em `.mcp.json` | [mcp](https://code.claude.com/docs/en/mcp) |
+| Hooks de todos os escopos se somam; `disableAllHooks` desliga, menos os da organização | [hooks](https://code.claude.com/docs/en/hooks) |
+| `allowManagedHooksOnly` e `managed-mcp.json` anulam os do usuário e do projeto | [hooks](https://code.claude.com/docs/en/hooks), [managed-mcp](https://code.claude.com/docs/en/managed-mcp) |
+| Listas de settings se somam; `fallbackModel`, `modelPicker`, `availableModels` e `modelSettings` têm regras próprias | [settings](https://code.claude.com/docs/en/settings) |
+| Não documentado: como objetos (`env`, `enabledPlugins`) se combinam entre escopos | [settings](https://code.claude.com/docs/en/settings) |
+| Skill vence comando de mesmo nome; comando em subpasta vira `pasta:nome` | [skills](https://code.claude.com/docs/en/skills) |
+| Política da organização no Windows: arquivos em `C:\Program Files\ClaudeCode`, registro e servidor | [managed-settings](https://code.claude.com/docs/en/managed-settings) |
 | Permissões: negar, perguntar, permitir, nesta ordem; especificidade não importa | [permissions](https://code.claude.com/docs/en/permissions) |
 
 ## Plataforma

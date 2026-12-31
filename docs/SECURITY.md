@@ -16,6 +16,8 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Nome de pasta vira comando ao abrir no terminal | Caminho só como diretório de trabalho; programas por caminho absoluto; a interface envia ID e nome do programa | `programs.spec.ts` |
 | Corpo de requisição abusivo | Só JSON, só nas rotas que precisam, até 2 MB | `app-protocol.test.ts` |
 | Projeto trocado por link depois do cadastro | Caminho real conferido a cada uso | `ProjectApiTest` |
+| Interface lê a configuração pessoal sozinha | Consentimento em diálogo nativo; rota bloqueada para a interface | `security.spec.ts`, `app-protocol.test.ts` |
+| Segredo aparece na tela, em log ou no banco | `env`, cabeçalhos e argumentos MCP só por nome ou quantidade; o resto passa pelo `Redactor`; erro de JSON mostra só a linha | `InventoryApiTest`, `RedactorTest` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
 | Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
 | Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
@@ -24,6 +26,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 
 ## Limites conhecidos
 
+- **O mascaramento é heurístico** em textos livres, como comandos de hooks e permissões. Uma credencial em formato desconhecido pode aparecer na tela.
 - **Programas maliciosos com o mesmo usuário do Windows** já podem ler os mesmos arquivos e a memória do aplicativo. O token não protege contra isso.
 - Entre validar um caminho e usá-lo há uma janela mínima. Explorá-la exige já poder alterar a pasta.
 - O instalador não é assinado.
@@ -36,5 +39,4 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 - **Importação de Skills:** commit fixado, limites de tamanho e quantidade, sem links, nada executado, conteúdo mostrado antes de instalar.
 - **Git:** CLI só de leitura, argumentos fixos, com `core.fsmonitor`, diff externo e textconv desativados, porque a configuração de um repositório pode executar programas.
 - **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.
-- **`~/.claude.json`:** tem dados de conta. Ler só os campos necessários e mascarar `env` e cabeçalhos.
 - **Permissões:** nunca ampliar automaticamente.

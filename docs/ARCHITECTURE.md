@@ -43,8 +43,12 @@ Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) e `project` (cadastro e busca). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) e `claude` (inventário e precedência). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 
 `jlink` gera um runtime só com os módulos necessários. O `electron-builder` empacota Electron, interface, JAR e runtime em um instalador NSIS por usuário, sem privilégio de administrador.
+
+## Inventário do Claude Code
+
+`InventoryService` lê, a cada abertura da aba, o que o Claude Code encontraria no projeto. Nada fica guardado. `Precedence` contém as regras de quem vence, uma por tipo de recurso, e `SettingsKeys` a tabela oficial de chaves. Acima da pasta autorizada nada é lido. A configuração pessoal entra só com consentimento.
