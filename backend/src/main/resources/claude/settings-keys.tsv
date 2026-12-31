@@ -1,268 +1,268 @@
-# Chaves de settings.json: nome, escopos aceitos e forma de combinar.
+# Chaves de settings.json: nome, escopos aceitos, forma de combinar e tipo do valor.
 # Gerado em 31/12/2026 de https://code.claude.com/docs/en/settings-reference e /settings.
 # SPECIAL: a documentação descreve uma regra própria, que o aplicativo não reproduz.
-advisorModel	ANY	VALUE
-agent	ANY	VALUE
-agentPushNotifEnabled	ANY	VALUE
-allowAllClaudeAiMcps	MANAGED	VALUE
-allowClaudeInChromeWithManagedMcp	MANAGED	VALUE
-allowedAdminConsoleOrgUUIDs	MANAGED	VALUE
-allowedChannelPlugins	MANAGED	LIST
-allowedHttpHookUrls	ANY	LIST
-allowedMcpServers	ANY	LIST
-allowedProviders	MANAGED	LIST
-allowManagedHooksOnly	MANAGED	VALUE
-allowManagedMcpServersOnly	MANAGED	VALUE
-allowManagedPermissionRulesOnly	MANAGED	VALUE
-allowMobileSimulatorToolsOutsideSandbox	MANAGED	VALUE
-allowNestedModelAccessUnderForceLogin	MANAGED	VALUE
-alwaysThinkingEnabled	ANY	VALUE
-apiKeyHelper	ANY	VALUE
-askUserQuestionTimeout	USER,MANAGED	VALUE
-appendPlugins	USER,MANAGED	LIST
-attribution	ANY	VALUE
-attribution.commit	ANY	VALUE
-attribution.pr	ANY	VALUE
-attribution.sessionUrl	ANY	VALUE
-attributionProject	ANY	VALUE
-attributionProjectPolicy	MANAGED	VALUE
-autoCompactEnabled	ANY	VALUE
-autoCompactWindow	ANY	VALUE
-autoConnectIde	GLOBAL	VALUE
-autoContinueAtUsageLimit	USER,MANAGED	VALUE
-autoInstallIdeExtension	GLOBAL	VALUE
-autoMemoryDirectory	ANY	VALUE
-autoMemoryEnabled	ANY	VALUE
-autoMode	USER,MANAGED	VALUE
-autoMode.classifyAllShell	USER,MANAGED	SPECIAL
-autoScrollEnabled	ANY	VALUE
-autoUpdatesChannel	ANY	VALUE
-availableModels	ANY	SPECIAL
-availableModelsMatch	MANAGED	VALUE
-awaySummaryEnabled	ANY	VALUE
-awsAuthRefresh	ANY	VALUE
-awsCredentialExport	ANY	VALUE
-axScreenReader	USER,MANAGED	VALUE
-bashEditDiffEnabled	USER,MANAGED	VALUE
-bashOutputMaxChars	ANY	VALUE
-blockedMarketplaces	MANAGED	LIST
-browserExternalPageTools	MANAGED	VALUE
-channelsEnabled	MANAGED	VALUE
-claudeInChromeDefaultEnabled	GLOBAL	VALUE
-claudeMd	MANAGED	VALUE
-claudeMdExcludes	ANY	LIST
-cleanupPeriodDays	ANY	VALUE
-companyAnnouncements	ANY	LIST
-copyFullResponse	GLOBAL	VALUE
-copyOnSelect	GLOBAL	VALUE
-crossSessionInbound	ANY	SPECIAL
-customHeadersHelper	USER,MANAGED	VALUE
-defaultShell	ANY	VALUE
-defaultToAgentsView	GLOBAL	VALUE
-deniedMcpServers	ANY	LIST
-deniedModels	MANAGED	LIST
-desktopMcpServersListScope	MANAGED	VALUE
-desktopSessionCleanupPeriodDays	USER,MANAGED	VALUE
-dialogExpiry	USER,MANAGED	VALUE
-diffTool	GLOBAL	VALUE
-disableAgentView	ANY	VALUE
-disableAllHooks	ANY	VALUE
-disableArtifact	ANY	SPECIAL
-disableAutoMode	ANY	VALUE
-disableBrowserExternalNavigation	MANAGED	VALUE
-disableBundledSkills	ANY	VALUE
-disableClaudeAiConnectors	ANY	SPECIAL
-disableCommandPluginSources	MANAGED	VALUE
-disableDeepLinkRegistration	ANY	VALUE
-disableDesktopLocalSessions	MANAGED	VALUE
-disableDirectMcpSkills	MANAGED	VALUE
-disabledMcpjsonServers	ANY	LIST
-disableMobileSimulatorTools	MANAGED	VALUE
-disableRemoteControl	ANY	SPECIAL
-disableRemotePreviewScripts	MANAGED	VALUE
-disableSideloadFlags	MANAGED	VALUE
-disableSkillShellExecution	ANY	VALUE
-disableWindowsBashCommandSplit	MANAGED	VALUE
-disableWorkflows	ANY	VALUE
-editorMode	ANY	VALUE
-effortLevel	ANY	SPECIAL
-emojiCompletionEnabled	ANY	VALUE
-enableAllProjectMcpServers	ANY	VALUE
-enableArtifact	ANY	SPECIAL
-enabledMcpjsonServers	ANY	LIST
-enabledPlugins	ANY	MAP
-enableWorkflows	ANY	VALUE
-enforceAnthropicSignIn	MANAGED	VALUE
-enforceAvailableModels	ANY	VALUE
-env	ANY	MAP
-externalEditorContext	GLOBAL	VALUE
-extraKnownMarketplaces	ANY	MAP
-fallbackModel	ANY	SPECIAL
-fastMode	ANY	VALUE
-fastModePerSessionOptIn	ANY	VALUE
-feedbackDrafts	USER,MANAGED	SPECIAL
-feedbackSurveyRate	ANY	VALUE
-fileCheckpointingEnabled	ANY	VALUE
-fileSuggestion	ANY	VALUE
-footerLinksRegexes	USER,MANAGED	LIST
-forceLoginGatewayUrl	USER,MANAGED	VALUE
-forceLoginMethod	ANY	VALUE
-forceLoginOrgUUID	ANY	VALUE
-forceRemoteSettingsRefresh	MANAGED	VALUE
-gatewayInternalNetworks	MANAGED	LIST
-gcpAuthRefresh	ANY	VALUE
-hooks	ANY	MAP
-httpHookAllowedEnvVars	ANY	LIST
-idleCompaction	ANY	VALUE
-includeCoAuthoredBy	ANY	VALUE
-includeGitInstructions	ANY	VALUE
-inferenceIdpOidc	MANAGED	VALUE
-inputNeededNotifEnabled	ANY	VALUE
-isolatePeerMachines	ANY	SPECIAL
-keybindingFlavor	ANY	VALUE
-language	ANY	VALUE
-leftArrowOpensAgents	GLOBAL	VALUE
-managedMcpServers	MANAGED	MAP
-managedSourcesBehavior	MANAGED	VALUE
-maxEffortLevel	ANY	VALUE
-maxProseWidth	ANY	VALUE
-minimumVersion	ANY	VALUE
-model	ANY	VALUE
-modelOverrides	ANY	MAP
-modelPicker	USER,MANAGED	SPECIAL
-modelPricing	MANAGED	VALUE
-modelSettings	ANY	SPECIAL
-otelHeadersHelper	ANY	VALUE
-outputStyle	ANY	VALUE
-parentSettingsBehavior	MANAGED	VALUE
-permissionExplainerEnabled	GLOBAL	VALUE
-permissions	ANY	VALUE
-permissions.additionalDirectories	ANY	LIST
-permissions.allow	ANY	LIST
-permissions.ask	ANY	LIST
-permissions.blockReadsOutsideWorkingDirectories	ANY	SPECIAL
-permissions.blockWritesOutsideWorkingDirectories	ANY	SPECIAL
-permissions.defaultMode	ANY	VALUE
-permissions.deny	ANY	LIST
-permissions.denyInsteadOfPrompting	USER,MANAGED	SPECIAL
-permissions.disableBypassPermissionsMode	ANY	VALUE
-plansDirectory	ANY	VALUE
-pluginConfigs	USER,MANAGED	MAP
-pluginSuggestionMarketplaces	MANAGED	LIST
-pluginTrustMessage	MANAGED	VALUE
-policyHelper	MANAGED	VALUE
-policyHelper.path	MANAGED	VALUE
-policyHelper.refreshIntervalMs	MANAGED	VALUE
-policyHelper.timeoutMs	MANAGED	VALUE
-precomputeCompactionEnabled	ANY	VALUE
-preferredNotifChannel	ANY	VALUE
-prefersReducedMotion	ANY	VALUE
-prependPlugins	USER,MANAGED	LIST
-processWrapper	USER,MANAGED	VALUE
-promptCacheTtl	ANY	VALUE
-promptSuggestionEnabled	ANY	VALUE
-prStatusFooterEnabled	GLOBAL	VALUE
-prUrlTemplate	ANY	VALUE
-remote.defaultEnvironmentId	ANY	VALUE
-remoteControlAtStartup	ANY	SPECIAL
-requiredMaximumVersion	MANAGED	VALUE
-requiredMinimumVersion	MANAGED	VALUE
-respectGitignore	ANY	VALUE
-respondToBashCommands	ANY	VALUE
-sandbox	ANY	VALUE
-sandbox.allowAppleEvents	USER,MANAGED	VALUE
-sandbox.allowNestedUserNamespaces	USER,MANAGED	VALUE
-sandbox.allowNewRepositories	USER,MANAGED	VALUE
-sandbox.allowUnsandboxedCommands	ANY	VALUE
-sandbox.autoAllowBashIfSandboxed	ANY	VALUE
-sandbox.bwrapPath	MANAGED	VALUE
-sandbox.credentials	ANY	VALUE
-sandbox.credentials.allowPlaintextInject	USER,MANAGED	VALUE
-sandbox.credentials.awsPairs	USER,MANAGED	LIST
-sandbox.credentials.envVars	ANY	LIST
-sandbox.credentials.files	ANY	LIST
-sandbox.credentials.preset	USER,MANAGED	VALUE
-sandbox.credentials.sigv4	USER,MANAGED	VALUE
-sandbox.enabled	ANY	VALUE
-sandbox.enableWeakerNestedSandbox	ANY	VALUE
-sandbox.enableWeakerNetworkIsolation	ANY	VALUE
-sandbox.excludedCommands	ANY	LIST
-sandbox.failIfUnavailable	ANY	VALUE
-sandbox.filesystem	ANY	VALUE
-sandbox.filesystem.allowManagedReadPathsOnly	MANAGED	VALUE
-sandbox.filesystem.allowRead	ANY	LIST
-sandbox.filesystem.allowWrite	ANY	LIST
-sandbox.filesystem.ask	ANY	LIST
-sandbox.filesystem.denyRead	ANY	LIST
-sandbox.filesystem.denyWrite	ANY	LIST
-sandbox.filesystem.disabled	USER,MANAGED	VALUE
-sandbox.ignoreViolations	ANY	MAP
-sandbox.network	ANY	VALUE
-sandbox.network.allowAllUnixSockets	ANY	VALUE
-sandbox.network.allowedDomains	ANY	LIST
-sandbox.network.allowLocalBinding	ANY	VALUE
-sandbox.network.allowMachLookup	ANY	LIST
-sandbox.network.allowManagedDomainsOnly	MANAGED	VALUE
-sandbox.network.allowUnixSockets	ANY	LIST
-sandbox.network.deniedDomains	ANY	LIST
-sandbox.network.httpProxyPort	ANY	VALUE
-sandbox.network.socksProxyPort	ANY	VALUE
-sandbox.network.strictAllowlist	USER,MANAGED	VALUE
-sandbox.network.tlsTerminate	USER,MANAGED	VALUE
-sandbox.ripgrep	USER,MANAGED	VALUE
-sandbox.socatPath	MANAGED	VALUE
-showClearContextOnPlanAccept	ANY	VALUE
-showNotificationPreviews	GLOBAL	VALUE
-showThinkingSummaries	ANY	VALUE
-showTurnDuration	ANY	VALUE
-skillListingBudgetFraction	ANY	VALUE
-skillListingMaxDescChars	ANY	VALUE
-skillOverrides	ANY	MAP
-skipAutoPermissionPrompt	USER,MANAGED	VALUE
-skipDangerousModePermissionPrompt	USER,LOCAL,MANAGED	VALUE
-skipWebFetchPreflight	ANY	VALUE
-spellcheck	USER,MANAGED	VALUE
-spinnerTipsEnabled	ANY	VALUE
-spinnerTipsOverride	ANY	VALUE
-spinnerVerbs	ANY	VALUE
-sshConfigs	USER,MANAGED	LIST
-sshHostAllowlist	MANAGED	LIST
-sshHostCommands	USER,MANAGED	LIST
-statusLine	ANY	VALUE
-strictKnownMarketplaces	MANAGED	LIST
-strictPluginOnlyCustomization	MANAGED	SPECIAL
-strictPluginOnlyCustomization.agents	MANAGED	VALUE
-strictPluginOnlyCustomization.hooks	MANAGED	VALUE
-strictPluginOnlyCustomization.mcp	MANAGED	VALUE
-strictPluginOnlyCustomization.skills	MANAGED	VALUE
-subagentPromptCacheTtl	ANY	VALUE
-switchModelsOnFlag	ANY	VALUE
-syncClaudeAiPlugins	USER,LOCAL,MANAGED	SPECIAL
-syncClaudeAiSkills	USER,LOCAL,MANAGED	SPECIAL
-syntaxHighlightingDisabled	ANY	VALUE
-taskOutputMaxChars	ANY	SPECIAL
-teammateDefaultModel	GLOBAL	VALUE
-teammateMode	ANY	VALUE
-terminalProgressBarEnabled	ANY	VALUE
-terminalTitleFromRename	ANY	VALUE
-theme	ANY	VALUE
-timeFormat	ANY	VALUE
-timeZone	ANY	VALUE
-tui	ANY	VALUE
-ultracode	ANY	VALUE
-useAutoModeDuringPlan	USER,LOCAL,MANAGED	SPECIAL
-verbose	ANY	VALUE
-viewMode	ANY	VALUE
-vimInsertModeRemaps	USER,MANAGED	MAP
-voice	ANY	VALUE
-voiceEnabled	ANY	VALUE
-wheelScrollAccelerationEnabled	ANY	VALUE
-workflowKeywordTriggerEnabled	ANY	VALUE
-workflowSizeGuideline	ANY	VALUE
-worktree	ANY	VALUE
-worktree.baseRef	ANY	VALUE
-worktree.bgIsolation	ANY	VALUE
-worktree.location	USER	VALUE
-worktree.sparsePaths	ANY	LIST
-worktree.symlinkDirectories	ANY	LIST
-wslInheritsWindowsSettings	MANAGED	VALUE
+advisorModel	ANY	VALUE	STRING
+agent	ANY	VALUE	STRING
+agentPushNotifEnabled	ANY	VALUE	BOOLEAN
+allowAllClaudeAiMcps	MANAGED	VALUE	BOOLEAN
+allowClaudeInChromeWithManagedMcp	MANAGED	VALUE	BOOLEAN
+allowedAdminConsoleOrgUUIDs	MANAGED	VALUE	STRING
+allowedChannelPlugins	MANAGED	LIST	JSON
+allowedHttpHookUrls	ANY	LIST	LIST
+allowedMcpServers	ANY	LIST	JSON
+allowedProviders	MANAGED	LIST	LIST
+allowManagedHooksOnly	MANAGED	VALUE	BOOLEAN
+allowManagedMcpServersOnly	MANAGED	VALUE	BOOLEAN
+allowManagedPermissionRulesOnly	MANAGED	VALUE	BOOLEAN
+allowMobileSimulatorToolsOutsideSandbox	MANAGED	VALUE	BOOLEAN
+allowNestedModelAccessUnderForceLogin	MANAGED	VALUE	BOOLEAN
+alwaysThinkingEnabled	ANY	VALUE	BOOLEAN
+apiKeyHelper	ANY	VALUE	STRING
+askUserQuestionTimeout	USER,MANAGED	VALUE	ENUM:60s,5m,10m,never
+appendPlugins	USER,MANAGED	LIST	LIST
+attribution	ANY	VALUE	JSON
+attribution.commit	ANY	VALUE	STRING
+attribution.pr	ANY	VALUE	STRING
+attribution.sessionUrl	ANY	VALUE	BOOLEAN
+attributionProject	ANY	VALUE	STRING
+attributionProjectPolicy	MANAGED	VALUE	JSON
+autoCompactEnabled	ANY	VALUE	BOOLEAN
+autoCompactWindow	ANY	VALUE	NUMBER
+autoConnectIde	GLOBAL	VALUE	BOOLEAN
+autoContinueAtUsageLimit	USER,MANAGED	VALUE	BOOLEAN
+autoInstallIdeExtension	GLOBAL	VALUE	BOOLEAN
+autoMemoryDirectory	ANY	VALUE	STRING
+autoMemoryEnabled	ANY	VALUE	BOOLEAN
+autoMode	USER,MANAGED	VALUE	JSON
+autoMode.classifyAllShell	USER,MANAGED	SPECIAL	BOOLEAN
+autoScrollEnabled	ANY	VALUE	BOOLEAN
+autoUpdatesChannel	ANY	VALUE	ENUM:latest,stable
+availableModels	ANY	SPECIAL	LIST
+availableModelsMatch	MANAGED	VALUE	ENUM:prefix,exact
+awaySummaryEnabled	ANY	VALUE	BOOLEAN
+awsAuthRefresh	ANY	VALUE	STRING
+awsCredentialExport	ANY	VALUE	STRING
+axScreenReader	USER,MANAGED	VALUE	BOOLEAN
+bashEditDiffEnabled	USER,MANAGED	VALUE	BOOLEAN
+bashOutputMaxChars	ANY	VALUE	NUMBER
+blockedMarketplaces	MANAGED	LIST	JSON
+browserExternalPageTools	MANAGED	VALUE	STRING
+channelsEnabled	MANAGED	VALUE	BOOLEAN
+claudeInChromeDefaultEnabled	GLOBAL	VALUE	BOOLEAN
+claudeMd	MANAGED	VALUE	STRING
+claudeMdExcludes	ANY	LIST	LIST
+cleanupPeriodDays	ANY	VALUE	NUMBER
+companyAnnouncements	ANY	LIST	LIST
+copyFullResponse	GLOBAL	VALUE	BOOLEAN
+copyOnSelect	GLOBAL	VALUE	BOOLEAN
+crossSessionInbound	ANY	SPECIAL	ENUM:accept,hold,refuse
+customHeadersHelper	USER,MANAGED	VALUE	STRING
+defaultShell	ANY	VALUE	ENUM:bash,powershell
+defaultToAgentsView	GLOBAL	VALUE	BOOLEAN
+deniedMcpServers	ANY	LIST	JSON
+deniedModels	MANAGED	LIST	LIST
+desktopMcpServersListScope	MANAGED	VALUE	STRING
+desktopSessionCleanupPeriodDays	USER,MANAGED	VALUE	NUMBER
+dialogExpiry	USER,MANAGED	VALUE	ENUM:60s,5m,10m,never
+diffTool	GLOBAL	VALUE	ENUM:auto,terminal
+disableAgentView	ANY	VALUE	BOOLEAN
+disableAllHooks	ANY	VALUE	BOOLEAN
+disableArtifact	ANY	SPECIAL	BOOLEAN
+disableAutoMode	ANY	VALUE	ENUM:disable
+disableBrowserExternalNavigation	MANAGED	VALUE	BOOLEAN
+disableBundledSkills	ANY	VALUE	BOOLEAN
+disableClaudeAiConnectors	ANY	SPECIAL	BOOLEAN
+disableCommandPluginSources	MANAGED	VALUE	BOOLEAN
+disableDeepLinkRegistration	ANY	VALUE	ENUM:disable
+disableDesktopLocalSessions	MANAGED	VALUE	BOOLEAN
+disableDirectMcpSkills	MANAGED	VALUE	BOOLEAN
+disabledMcpjsonServers	ANY	LIST	LIST
+disableMobileSimulatorTools	MANAGED	VALUE	BOOLEAN
+disableRemoteControl	ANY	SPECIAL	BOOLEAN
+disableRemotePreviewScripts	MANAGED	VALUE	BOOLEAN
+disableSideloadFlags	MANAGED	VALUE	BOOLEAN
+disableSkillShellExecution	ANY	VALUE	BOOLEAN
+disableWindowsBashCommandSplit	MANAGED	VALUE	BOOLEAN
+disableWorkflows	ANY	VALUE	BOOLEAN
+editorMode	ANY	VALUE	ENUM:normal,vim
+effortLevel	ANY	SPECIAL	ENUM:low,medium,high,xhigh
+emojiCompletionEnabled	ANY	VALUE	BOOLEAN
+enableAllProjectMcpServers	ANY	VALUE	BOOLEAN
+enableArtifact	ANY	SPECIAL	BOOLEAN
+enabledMcpjsonServers	ANY	LIST	LIST
+enabledPlugins	ANY	MAP	JSON
+enableWorkflows	ANY	VALUE	BOOLEAN
+enforceAnthropicSignIn	MANAGED	VALUE	BOOLEAN
+enforceAvailableModels	ANY	VALUE	BOOLEAN
+env	ANY	MAP	JSON
+externalEditorContext	GLOBAL	VALUE	BOOLEAN
+extraKnownMarketplaces	ANY	MAP	JSON
+fallbackModel	ANY	SPECIAL	LIST
+fastMode	ANY	VALUE	BOOLEAN
+fastModePerSessionOptIn	ANY	VALUE	BOOLEAN
+feedbackDrafts	USER,MANAGED	SPECIAL	JSON
+feedbackSurveyRate	ANY	VALUE	NUMBER
+fileCheckpointingEnabled	ANY	VALUE	BOOLEAN
+fileSuggestion	ANY	VALUE	JSON
+footerLinksRegexes	USER,MANAGED	LIST	JSON
+forceLoginGatewayUrl	USER,MANAGED	VALUE	STRING
+forceLoginMethod	ANY	VALUE	ENUM:claudeai,console,gateway
+forceLoginOrgUUID	ANY	VALUE	STRING
+forceRemoteSettingsRefresh	MANAGED	VALUE	BOOLEAN
+gatewayInternalNetworks	MANAGED	LIST	LIST
+gcpAuthRefresh	ANY	VALUE	STRING
+hooks	ANY	MAP	JSON
+httpHookAllowedEnvVars	ANY	LIST	LIST
+idleCompaction	ANY	VALUE	BOOLEAN
+includeCoAuthoredBy	ANY	VALUE	BOOLEAN
+includeGitInstructions	ANY	VALUE	BOOLEAN
+inferenceIdpOidc	MANAGED	VALUE	JSON
+inputNeededNotifEnabled	ANY	VALUE	BOOLEAN
+isolatePeerMachines	ANY	SPECIAL	BOOLEAN
+keybindingFlavor	ANY	VALUE	STRING
+language	ANY	VALUE	STRING
+leftArrowOpensAgents	GLOBAL	VALUE	BOOLEAN
+managedMcpServers	MANAGED	MAP	JSON
+managedSourcesBehavior	MANAGED	VALUE	ENUM:first-wins,merge
+maxEffortLevel	ANY	VALUE	ENUM:low,medium,high,xhigh,max
+maxProseWidth	ANY	VALUE	NUMBER
+minimumVersion	ANY	VALUE	STRING
+model	ANY	VALUE	STRING
+modelOverrides	ANY	MAP	JSON
+modelPicker	USER,MANAGED	SPECIAL	JSON
+modelPricing	MANAGED	VALUE	JSON
+modelSettings	ANY	SPECIAL	JSON
+otelHeadersHelper	ANY	VALUE	STRING
+outputStyle	ANY	VALUE	STRING
+parentSettingsBehavior	MANAGED	VALUE	ENUM:first-wins,merge
+permissionExplainerEnabled	GLOBAL	VALUE	BOOLEAN
+permissions	ANY	VALUE	JSON
+permissions.additionalDirectories	ANY	LIST	LIST
+permissions.allow	ANY	LIST	LIST
+permissions.ask	ANY	LIST	LIST
+permissions.blockReadsOutsideWorkingDirectories	ANY	SPECIAL	BOOLEAN
+permissions.blockWritesOutsideWorkingDirectories	ANY	SPECIAL	BOOLEAN
+permissions.defaultMode	ANY	VALUE	ENUM:default,acceptEdits,plan,auto,dontAsk,bypassPermissions,manual
+permissions.deny	ANY	LIST	LIST
+permissions.denyInsteadOfPrompting	USER,MANAGED	SPECIAL	BOOLEAN
+permissions.disableBypassPermissionsMode	ANY	VALUE	ENUM:disable
+plansDirectory	ANY	VALUE	STRING
+pluginConfigs	USER,MANAGED	MAP	JSON
+pluginSuggestionMarketplaces	MANAGED	LIST	JSON
+pluginTrustMessage	MANAGED	VALUE	STRING
+policyHelper	MANAGED	VALUE	JSON
+policyHelper.path	MANAGED	VALUE	STRING
+policyHelper.refreshIntervalMs	MANAGED	VALUE	NUMBER
+policyHelper.timeoutMs	MANAGED	VALUE	NUMBER
+precomputeCompactionEnabled	ANY	VALUE	BOOLEAN
+preferredNotifChannel	ANY	VALUE	ENUM:auto,terminal_bell,iterm2,iterm2_with_bell,kitty,ghostty,notifications_disabled
+prefersReducedMotion	ANY	VALUE	BOOLEAN
+prependPlugins	USER,MANAGED	LIST	LIST
+processWrapper	USER,MANAGED	VALUE	STRING
+promptCacheTtl	ANY	VALUE	ENUM:5m,1h
+promptSuggestionEnabled	ANY	VALUE	BOOLEAN
+prStatusFooterEnabled	GLOBAL	VALUE	BOOLEAN
+prUrlTemplate	ANY	VALUE	STRING
+remote.defaultEnvironmentId	ANY	VALUE	STRING
+remoteControlAtStartup	ANY	SPECIAL	BOOLEAN
+requiredMaximumVersion	MANAGED	VALUE	STRING
+requiredMinimumVersion	MANAGED	VALUE	STRING
+respectGitignore	ANY	VALUE	BOOLEAN
+respondToBashCommands	ANY	VALUE	BOOLEAN
+sandbox	ANY	VALUE	JSON
+sandbox.allowAppleEvents	USER,MANAGED	VALUE	BOOLEAN
+sandbox.allowNestedUserNamespaces	USER,MANAGED	VALUE	BOOLEAN
+sandbox.allowNewRepositories	USER,MANAGED	VALUE	BOOLEAN
+sandbox.allowUnsandboxedCommands	ANY	VALUE	BOOLEAN
+sandbox.autoAllowBashIfSandboxed	ANY	VALUE	BOOLEAN
+sandbox.bwrapPath	MANAGED	VALUE	STRING
+sandbox.credentials	ANY	VALUE	JSON
+sandbox.credentials.allowPlaintextInject	USER,MANAGED	VALUE	BOOLEAN
+sandbox.credentials.awsPairs	USER,MANAGED	LIST	JSON
+sandbox.credentials.envVars	ANY	LIST	JSON
+sandbox.credentials.files	ANY	LIST	JSON
+sandbox.credentials.preset	USER,MANAGED	VALUE	STRING
+sandbox.credentials.sigv4	USER,MANAGED	VALUE	JSON
+sandbox.enabled	ANY	VALUE	BOOLEAN
+sandbox.enableWeakerNestedSandbox	ANY	VALUE	BOOLEAN
+sandbox.enableWeakerNetworkIsolation	ANY	VALUE	BOOLEAN
+sandbox.excludedCommands	ANY	LIST	LIST
+sandbox.failIfUnavailable	ANY	VALUE	BOOLEAN
+sandbox.filesystem	ANY	VALUE	JSON
+sandbox.filesystem.allowManagedReadPathsOnly	MANAGED	VALUE	BOOLEAN
+sandbox.filesystem.allowRead	ANY	LIST	LIST
+sandbox.filesystem.allowWrite	ANY	LIST	LIST
+sandbox.filesystem.ask	ANY	LIST	LIST
+sandbox.filesystem.denyRead	ANY	LIST	LIST
+sandbox.filesystem.denyWrite	ANY	LIST	LIST
+sandbox.filesystem.disabled	USER,MANAGED	VALUE	BOOLEAN
+sandbox.ignoreViolations	ANY	MAP	JSON
+sandbox.network	ANY	VALUE	JSON
+sandbox.network.allowAllUnixSockets	ANY	VALUE	BOOLEAN
+sandbox.network.allowedDomains	ANY	LIST	LIST
+sandbox.network.allowLocalBinding	ANY	VALUE	BOOLEAN
+sandbox.network.allowMachLookup	ANY	LIST	LIST
+sandbox.network.allowManagedDomainsOnly	MANAGED	VALUE	BOOLEAN
+sandbox.network.allowUnixSockets	ANY	LIST	LIST
+sandbox.network.deniedDomains	ANY	LIST	LIST
+sandbox.network.httpProxyPort	ANY	VALUE	NUMBER
+sandbox.network.socksProxyPort	ANY	VALUE	NUMBER
+sandbox.network.strictAllowlist	USER,MANAGED	VALUE	BOOLEAN
+sandbox.network.tlsTerminate	USER,MANAGED	VALUE	JSON
+sandbox.ripgrep	USER,MANAGED	VALUE	JSON
+sandbox.socatPath	MANAGED	VALUE	STRING
+showClearContextOnPlanAccept	ANY	VALUE	BOOLEAN
+showNotificationPreviews	GLOBAL	VALUE	BOOLEAN
+showThinkingSummaries	ANY	VALUE	BOOLEAN
+showTurnDuration	ANY	VALUE	BOOLEAN
+skillListingBudgetFraction	ANY	VALUE	NUMBER
+skillListingMaxDescChars	ANY	VALUE	NUMBER
+skillOverrides	ANY	MAP	JSON
+skipAutoPermissionPrompt	USER,MANAGED	VALUE	BOOLEAN
+skipDangerousModePermissionPrompt	USER,LOCAL,MANAGED	VALUE	BOOLEAN
+skipWebFetchPreflight	ANY	VALUE	BOOLEAN
+spellcheck	USER,MANAGED	VALUE	JSON
+spinnerTipsEnabled	ANY	VALUE	BOOLEAN
+spinnerTipsOverride	ANY	VALUE	JSON
+spinnerVerbs	ANY	VALUE	JSON
+sshConfigs	USER,MANAGED	LIST	JSON
+sshHostAllowlist	MANAGED	LIST	LIST
+sshHostCommands	USER,MANAGED	LIST	JSON
+statusLine	ANY	VALUE	JSON
+strictKnownMarketplaces	MANAGED	LIST	JSON
+strictPluginOnlyCustomization	MANAGED	SPECIAL	JSON
+strictPluginOnlyCustomization.agents	MANAGED	VALUE	ENUM:agents
+strictPluginOnlyCustomization.hooks	MANAGED	VALUE	ENUM:hooks
+strictPluginOnlyCustomization.mcp	MANAGED	VALUE	ENUM:mcp
+strictPluginOnlyCustomization.skills	MANAGED	VALUE	ENUM:skills
+subagentPromptCacheTtl	ANY	VALUE	ENUM:5m,1h
+switchModelsOnFlag	ANY	VALUE	BOOLEAN
+syncClaudeAiPlugins	USER,LOCAL,MANAGED	SPECIAL	BOOLEAN
+syncClaudeAiSkills	USER,LOCAL,MANAGED	SPECIAL	BOOLEAN
+syntaxHighlightingDisabled	ANY	VALUE	BOOLEAN
+taskOutputMaxChars	ANY	SPECIAL	JSON
+teammateDefaultModel	GLOBAL	VALUE	STRING
+teammateMode	ANY	VALUE	ENUM:in-process,auto,tmux,iterm2
+terminalProgressBarEnabled	ANY	VALUE	BOOLEAN
+terminalTitleFromRename	ANY	VALUE	BOOLEAN
+theme	ANY	VALUE	STRING
+timeFormat	ANY	VALUE	ENUM:auto,12-hour,24-hour,24-hour-utc
+timeZone	ANY	VALUE	STRING
+tui	ANY	VALUE	ENUM:default,fullscreen
+ultracode	ANY	VALUE	BOOLEAN
+useAutoModeDuringPlan	USER,LOCAL,MANAGED	SPECIAL	BOOLEAN
+verbose	ANY	VALUE	BOOLEAN
+viewMode	ANY	VALUE	ENUM:default,verbose,focus
+vimInsertModeRemaps	USER,MANAGED	MAP	JSON
+voice	ANY	VALUE	JSON
+voiceEnabled	ANY	VALUE	BOOLEAN
+wheelScrollAccelerationEnabled	ANY	VALUE	BOOLEAN
+workflowKeywordTriggerEnabled	ANY	VALUE	BOOLEAN
+workflowSizeGuideline	ANY	VALUE	ENUM:unrestricted,small,medium,large
+worktree	ANY	VALUE	JSON
+worktree.baseRef	ANY	VALUE	ENUM:fresh,head
+worktree.bgIsolation	ANY	VALUE	ENUM:worktree,none
+worktree.location	USER	VALUE	STRING
+worktree.sparsePaths	ANY	LIST	LIST
+worktree.symlinkDirectories	ANY	LIST	LIST
+wslInheritsWindowsSettings	MANAGED	VALUE	BOOLEAN
