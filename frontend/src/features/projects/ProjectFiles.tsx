@@ -3,7 +3,8 @@ import { useRef, useState, type Ref } from 'react';
 import { Loaded } from '@/components/ui/feedback';
 import { api, type DirectoryEntry } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
-import { formatSize, splitPath } from '@/lib/paths';
+import { formatSize } from '@/lib/format';
+import { splitPath } from '@/lib/paths';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
 

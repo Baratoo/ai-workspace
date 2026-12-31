@@ -44,6 +44,27 @@ export interface Inventory {
   problems: { file: string; message: string }[];
 }
 
+export interface InstructionsSummary {
+  key: string;
+  path: string;
+  exists: boolean;
+}
+
+export interface InstructionsDocument extends InstructionsSummary {
+  editable: boolean;
+  /** Por que é somente leitura. */
+  reason: string | null;
+  text: string;
+  /** Versão no disco; nulo se o arquivo não existe. */
+  hash: string | null;
+}
+
+export interface Backup {
+  id: string;
+  size: number;
+  createdAt: string;
+}
+
 /** Erro da API com o código estável que a interface pode tratar. */
 export class ApiError extends Error {
   constructor(
@@ -80,6 +101,9 @@ const remove = async (path: string) => {
 const DIRECTORIES = '/api/authorized-directories';
 const PROJECTS = '/api/projects';
 
+const instructions = (projectId: string, key = '') =>
+  `${PROJECTS}/${projectId}/instructions${key && `/${key}`}`;
+
 export const api = {
   systemStatus: () => get<SystemStatus>('/api/system/status'),
   directories: () => get<AuthorizedDirectory[]>(DIRECTORIES),
@@ -91,6 +115,19 @@ export const api = {
   projects: () => get<Project[]>(PROJECTS),
   removeProject: (id: string) => remove(`${PROJECTS}/${id}`),
   inventory: (id: string) => get<Inventory>(`${PROJECTS}/${id}/inventory`),
+  instructions: (projectId: string) => get<InstructionsSummary[]>(instructions(projectId)),
+  openInstructions: (projectId: string, key: string) =>
+    get<InstructionsDocument>(instructions(projectId, key)),
+  saveInstructions: (projectId: string, key: string, text: string, baseHash: string | null) =>
+    send<InstructionsDocument>('PUT', instructions(projectId, key), { text, baseHash }),
+  backups: (projectId: string, key: string) =>
+    get<Backup[]>(`${instructions(projectId, key)}/backups`),
+  backupText: async (projectId: string, key: string, id: string) =>
+    (await get<{ text: string }>(`${instructions(projectId, key)}/backups/${id}`)).text,
+  restoreBackup: (projectId: string, key: string, id: string, baseHash: string | null) =>
+    send<InstructionsDocument>('POST', `${instructions(projectId, key)}/backups/${id}/restore`, {
+      baseHash,
+    }),
   personalConfig: () => get<{ allowed: boolean; path: string }>('/api/personal-config'),
   revokePersonalConfig: () => remove('/api/personal-config'),
   entries: (id: string, segments: string[]) =>

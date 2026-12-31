@@ -25,7 +25,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const name of ['.claude', 'backend', 'docs']) {
       mkdirSync(join(project, name), { recursive: true });
     }
-    writeFileSync(join(project, 'CLAUDE.md'), 'x'.repeat(4200));
+    writeFileSync(join(project, 'CLAUDE.md'), '# ERP\n\n- Rode os testes.\n'.repeat(2));
     writeFileSync(join(project, 'README.md'), 'x'.repeat(900));
     writeFileSync(join(project, 'ERP.dproj'), '');
     writeFileSync(
@@ -65,6 +65,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.mouse.move(0, 0);
     expect(await audit()).toEqual([]);
     await capture('configuracoes');
+
+    await page.getByRole('tab', { name: 'Instruções' }).click();
+    const editor = page.getByRole('textbox', { name: 'Conteúdo de CLAUDE.md' });
+    await editor.fill('# ERP\n\n- Testes antes de concluir.\n');
+    expect(await audit()).toEqual([]);
+    await capture('instrucoes');
+    await page.getByRole('button', { name: 'Revisar alterações' }).click();
+    await expect(page.getByText('- Testes antes de concluir.')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('revisao');
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await page.getByRole('button', { name: 'Descartar' }).click();
 
     await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();

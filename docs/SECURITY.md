@@ -18,6 +18,10 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Projeto trocado por link depois do cadastro | Caminho real conferido a cada uso | `ProjectApiTest` |
 | Interface lê a configuração pessoal sozinha | Consentimento em diálogo nativo; rota bloqueada para a interface | `security.spec.ts`, `app-protocol.test.ts` |
 | Segredo aparece na tela, em log ou no banco | `env`, cabeçalhos e argumentos MCP só por nome ou quantidade; o resto passa pelo `Redactor`; erro de JSON mostra só a linha | `InventoryApiTest`, `RedactorTest` |
+| Perder uma edição feita em outro programa | Hash da versão revisada conferido antes e logo antes da troca | `SafeWriterTest`, `instructions.spec.ts` |
+| Queda no meio da gravação | Arquivo temporário descarregado no disco e renomeação atômica | `SafeWriterTest` |
+| Arrepender-se de uma gravação | 20 versões por arquivo, com comparação e restauração | `InstructionsApiTest` |
+| Gravar por meio de link | Pasta e arquivo de destino não podem ser link para fora | `SafeWriterTest` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
 | Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
 | Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
@@ -26,6 +30,8 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 
 ## Limites conhecidos
 
+- **Backups guardam o arquivo inteiro.** Se você escreveu uma senha no CLAUDE.md, ela também está em `data\backups`, na sua pasta de usuário.
+- Entre a última conferência e a troca do arquivo há uma janela de milissegundos. O arquivo trocado herda as permissões da pasta.
 - **O mascaramento é heurístico** em textos livres, como comandos de hooks e permissões. Uma credencial em formato desconhecido pode aparecer na tela.
 - **Programas maliciosos com o mesmo usuário do Windows** já podem ler os mesmos arquivos e a memória do aplicativo. O token não protege contra isso.
 - Entre validar um caminho e usá-lo há uma janela mínima. Explorá-la exige já poder alterar a pasta.
@@ -35,7 +41,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 
 ## Regras para o que vem
 
-- **Gravação:** autorização, detecção de mudança externa por hash, backup, arquivo temporário e troca atômica. Propriedades desconhecidas são preservadas.
+- **Gravação:** sempre por `SafeWriter`, com backup por `FileBackups`. Propriedades desconhecidas são preservadas.
 - **Importação de Skills:** commit fixado, limites de tamanho e quantidade, sem links, nada executado, conteúdo mostrado antes de instalar.
 - **Git:** CLI só de leitura, argumentos fixos, com `core.fsmonitor`, diff externo e textconv desativados, porque a configuração de um repositório pode executar programas.
 - **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.

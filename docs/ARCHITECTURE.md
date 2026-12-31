@@ -37,13 +37,14 @@ Se o Electron cair, o sistema fecha o stdin e o backend termina sozinho. Se o ba
 `%APPDATA%\AI Workspace\data` (no desenvolvimento, `AI Workspace Dev`):
 
 - `ai-workspace.db`: SQLite em WAL, migrado pelo Flyway na inicialização.
+- `backups/`: versões anteriores dos arquivos gravados pelo aplicativo.
 - `logs/backend.log` e `logs/desktop.log`, com rotação.
 
 Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) e `claude` (inventário e precedência). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) e `instructions` (CLAUDE.md). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 

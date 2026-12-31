@@ -25,3 +25,6 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 | 19 | Terminal aberto por `cmd /c start` com argumentos fixos e a pasta como diretório de trabalho | O Node não cria janela de console no Windows; assim o nome da pasta nunca é interpretado | Montar o comando com o caminho |
 | 20 | Regras de settings.json em tabela gerada da referência oficial (`settings-keys.tsv`) | 265 chaves com escopo e tipo, sem depender de memória | Codificar regras à mão |
 | 21 | Estado "não verificado" quando a documentação não define o resultado | Errar com aparência de certeza é pior que não saber | Supor a regra mais provável |
+| 22 | `diff` (jsdiff) no frontend | Comparação de linhas testada, sem dependências próprias, BSD-3 | Algoritmo próprio |
+| 23 | Editor de texto simples, com revisão obrigatória das diferenças | Edição curta e segura; o editor completo já é a IDE | CodeMirror ou Monaco |
+| 24 | Só leitura para arquivo em outra codificação ou com finais de linha misturados | Gravar mudaria linhas que o usuário não tocou | Converter em silêncio |

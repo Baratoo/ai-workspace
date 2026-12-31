@@ -13,6 +13,9 @@ colors:
   selected: '#f3e9db'
   hover: '#f3f3f1'
   destructive: '#a8281e'
+  added: '#1d6637'
+  added-surface: '#e4f1e7'
+  removed-surface: '#f9e8e6'
   dark-background: '#1b1b1a'
   dark-rail: '#151514'
   dark-foreground: '#e9e8e4'
@@ -24,6 +27,9 @@ colors:
   dark-selected: '#37301f'
   dark-hover: '#252523'
   dark-destructive: '#f0958a'
+  dark-added: '#8ccf9f'
+  dark-added-surface: '#1d3023'
+  dark-removed-surface: '#3a2321'
 typography:
   body:
     fontFamily: 'Hanken Grotesk Variable, Segoe UI, sans-serif'
@@ -67,7 +73,7 @@ Usado no computador de trabalho, ao lado da IDE e do terminal, em consultas ráp
 
 ## Colors
 
-Neutros levemente quentes e um só destaque. Âmbar aparece em ação principal, seleção, pastas e área autorizada; nunca como decoração. Vermelho só para erro. O tema segue o sistema. Contraste mínimo de 4,5:1 para texto, verificado com axe nos dois temas.
+Neutros levemente quentes e um só destaque. Âmbar aparece em ação principal, seleção, pastas e área autorizada; nunca como decoração. Vermelho para erro, ação destrutiva e linha removida; verde só para linha adicionada em uma comparação, sempre com os sinais `+` e `−`. O tema segue o sistema. Contraste mínimo de 4,5:1 para texto, verificado com axe nos dois temas.
 
 ## Typography
 

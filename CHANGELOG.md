@@ -9,6 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Projetos individuais ou encontrados automaticamente em um diretório, com tecnologias identificadas.
 - Abrir o projeto no Explorador, PowerShell, VS Code ou IntelliJ.
 - Inventário das configurações do Claude Code, com escopo, precedência e segredos ocultos.
+- Edição do CLAUDE.md com revisão das diferenças, aviso de mudança externa e histórico para restaurar.
 
 ### Fundação
 

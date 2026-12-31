@@ -6,6 +6,8 @@ export const APP_ORIGIN = 'app://bundle';
 
 export const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 
+const INSTRUCTIONS = `/api/projects/${UUID}/instructions`;
+
 /**
  * Rotas que a interface pode chamar. O que não está aqui é negado. Autorizar um diretório fica de
  * fora de propósito: só o processo principal faz isso, depois do seletor nativo.
@@ -23,6 +25,15 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
   { method: 'GET', path: /^\/api\/projects$/ },
   { method: 'DELETE', path: new RegExp(`^/api/projects/${UUID}$`) },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/inventory$`) },
+  { method: 'GET', path: new RegExp(`^${INSTRUCTIONS}$`) },
+  { method: 'GET', path: new RegExp(`^${INSTRUCTIONS}/[a-z]+$`) },
+  { method: 'PUT', path: new RegExp(`^${INSTRUCTIONS}/[a-z]+$`), body: true },
+  { method: 'GET', path: new RegExp(`^${INSTRUCTIONS}/[a-z]+/backups(?:/${UUID})?$`) },
+  {
+    method: 'POST',
+    path: new RegExp(`^${INSTRUCTIONS}/[a-z]+/backups/${UUID}/restore$`),
+    body: true,
+  },
   { method: 'GET', path: /^\/api\/personal-config$/ },
   { method: 'DELETE', path: /^\/api\/personal-config$/ },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/entries$`) },

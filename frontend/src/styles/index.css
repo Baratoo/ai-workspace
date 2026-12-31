@@ -16,6 +16,9 @@
   --selected: #f3e9db;
   --hover: #f3f3f1;
   --destructive: #a8281e;
+  --added: #1d6637;
+  --added-surface: #e4f1e7;
+  --removed-surface: #f9e8e6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +35,9 @@
     --selected: #37301f;
     --hover: #252523;
     --destructive: #f0958a;
+    --added: #8ccf9f;
+    --added-surface: #1d3023;
+    --removed-surface: #3a2321;
   }
 }
 
@@ -47,6 +53,9 @@
   --color-selected: var(--selected);
   --color-hover: var(--hover);
   --color-destructive: var(--destructive);
+  --color-added: var(--added);
+  --color-added-surface: var(--added-surface);
+  --color-removed-surface: var(--removed-surface);
   --font-sans: 'Hanken Grotesk Variable', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
   --text-xs: 0.75rem;

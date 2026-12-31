@@ -75,6 +75,22 @@ async function run(): Promise<void> {
   app.on('web-contents-created', (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
     contents.on('will-navigate', (event) => event.preventDefault());
+    contents.on('will-prevent-unload', (event) => {
+      const window = BrowserWindow.fromWebContents(contents);
+      const answer = window
+        ? dialog.showMessageBoxSync(window, {
+            type: 'warning',
+            title: 'Texto não salvo',
+            message: 'Há alterações não salvas em um arquivo de instruções.',
+            detail: 'Se sair agora, elas serão perdidas.',
+            buttons: ['Continuar editando', 'Sair sem salvar'],
+            defaultId: 0,
+            cancelId: 0,
+            noLink: true,
+          })
+        : 1;
+      if (answer === 1) event.preventDefault(); // aqui, prevenir significa permitir a saída
+    });
     contents.on('will-attach-webview', (event) => event.preventDefault());
   });
 

@@ -4,6 +4,7 @@ import dev.aiworkspace.shared.ApiException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
@@ -70,6 +71,39 @@ public class AuthorizedPathResolver {
             return target;
         } catch (NoSuchFileException e) {
             throw ApiException.notFound();
+        } catch (InvalidPathException | IOException e) {
+            throw ApiException.accessDenied();
+        }
+    }
+
+    /**
+     * Resolve um arquivo que pode ainda não existir. A pasta dele é criada se faltar, e o próprio
+     * arquivo não pode ser um link.
+     */
+    public Path resolveForWrite(Path root, String relativePath) {
+        try {
+            var relative = Path.of(relativePath);
+            if (relative.getNameCount() == 0
+                    || relativePath.isEmpty()
+                    || relativePath.indexOf(':') >= 0
+                    || relative.getRoot() != null
+                    || hasForbiddenSegment(relative)) {
+                throw ApiException.accessDenied();
+            }
+            var folder = resolveInside(root, "");
+            for (var segment : relative.getParent() == null ? Path.of("") : relative.getParent()) {
+                var next = folder.resolve(segment);
+                if (!Files.exists(next, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createDirectory(next);
+                }
+                folder = resolveInside(root, root.relativize(next).toString());
+            }
+            var target = folder.resolve(relative.getFileName());
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)
+                    && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+                throw ApiException.accessDenied();
+            }
+            return target;
         } catch (InvalidPathException | IOException e) {
             throw ApiException.accessDenied();
         }
