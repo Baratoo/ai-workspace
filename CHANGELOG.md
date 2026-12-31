@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.0]
+
+Ainda não publicada.
+
+### Adicionado
+
+- Templates na Biblioteca: guardar instruções, rules, Skills, subagents, hooks, permissões, ajustes e servidores MCP de um projeto, ou começar vazio.
+- Aplicar um template com a situação de cada item (novo, igual ou diferente). O que já existe só muda se for marcado, e tudo pode ser desfeito de uma vez.
+- Comparar o ambiente de dois projetos e levar itens de um para o outro.
+- Exportar e importar templates em um arquivo JSON, sem credenciais.
+
+### Corrigido
+
+- Uma revisão longa não rolava só com o teclado.
+
 ## [0.3.0]
 
 Ainda não publicada.

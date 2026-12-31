@@ -67,6 +67,11 @@ export function fakeDesktop() {
       status: 'done',
       value: null,
     })),
+    exportTemplate: vi.fn<DesktopBridge['exportTemplate']>(async () => ({
+      status: 'done',
+      value: null,
+    })),
+    importTemplate: vi.fn<DesktopBridge['importTemplate']>(async () => ({ status: 'cancelled' })),
     getPrograms: vi.fn<DesktopBridge['getPrograms']>(async () => ['explorer', 'vscode']),
     openProject: vi.fn<DesktopBridge['openProject']>(async () => undefined),
     openGitHub: vi.fn<DesktopBridge['openGitHub']>(async () => undefined),

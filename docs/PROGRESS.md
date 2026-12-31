@@ -11,9 +11,9 @@ Em execução: [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md), uma branch e um PR por 
 | 0.1 MVP | Na `main` (PR #4) |
 | 1. 0.2: base de alterações e Skills | Na `main` (PR #5) |
 | 2. Git e histórico | Na `main` (PR #6) |
-| 3. 0.3: subagents, rules, hooks, MCP e ajustes | Concluída |
-| 4. 0.4: templates | Próxima |
-| 5. 0.5: GitHub | Vai precisar que o autor cadastre um GitHub App |
+| 3. 0.3: subagents, rules, hooks, MCP e ajustes | Na `main` (PR #7) |
+| 4. 0.4: templates | Concluída |
+| 5. 0.5: GitHub | Próxima. Vai precisar que o autor cadastre um GitHub App |
 | 6. 0.6: fechamento | — |
 
 ## Última verificação (31/12/2026, Windows 10)

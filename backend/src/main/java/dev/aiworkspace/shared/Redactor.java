@@ -1,5 +1,6 @@
 package dev.aiworkspace.shared;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -42,6 +43,37 @@ public final class Redactor {
 
     public static boolean isSensitiveName(String name) {
         return SENSITIVE_NAME.matcher(name).matches();
+    }
+
+    /** Nome sensível recebendo um valor que não parece exemplo nem variável. */
+    private static final Pattern ASSIGNED =
+            Pattern.compile(
+                    "(?i)[\\w-]*(?:token|secret|passw(?:or)?d|senha|api[_-]?key|credential)[\\w-]*"
+                            + "[\"']?\\s*[=:]\\s*[\"']?(?=[^\\s\"']*\\d)(?=[^\\s\"']*[a-z])"
+                            + "[^\\s\"'$<{]{8,}");
+
+    private static final Pattern BEARER =
+            Pattern.compile("(?i)\\b(?:bearer|basic)\\s+(?=[^\\s\"']*\\d)[A-Za-z0-9+/_.=-]{16,}");
+
+    /**
+     * Linhas que parecem ter uma credencial, em texto livre. Mais tolerante que {@link #redact}:
+     * ali esconder a mais não custa nada, aqui um engano impediria exportar uma instrução comum.
+     */
+    public static List<Integer> secretLines(String text) {
+        var result = new java.util.ArrayList<Integer>();
+        var lines = text.split("\n", -1);
+        for (var index = 0; index < lines.length; index++) {
+            var line = lines[index];
+            var userInfo = URL_USER_INFO.matcher(line);
+            if (KNOWN_TOKEN.matcher(line).find()
+                    || ASSIGNED.matcher(line).find()
+                    || BEARER.matcher(line).find()
+                    || line.contains("PRIVATE KEY-----")
+                    || (userInfo.find() && !userInfo.group().matches(".*[$<{].*"))) {
+                result.add(index + 1);
+            }
+        }
+        return result;
     }
 
     public static String redact(String text) {

@@ -388,6 +388,46 @@ export interface Mcp {
   items: InventoryItem[];
 }
 
+export type EnvironmentKind =
+  'INSTRUCTIONS' | 'RULE' | 'SKILL' | 'AGENT' | 'HOOK' | 'PERMISSION' | 'SETTING' | 'MCP';
+
+/** Peça do ambiente de um projeto ou de um template. */
+export interface EnvironmentItem {
+  id: string;
+  kind: EnvironmentKind;
+  key: string;
+  /** Comando, valor ou quantidade de arquivos. */
+  detail: string | null;
+  /** Por que não pode ser levada. */
+  problem: string | null;
+}
+
+/** EXTRA: só o destino tem. */
+export interface ComparedItem extends EnvironmentItem {
+  state: 'SAME' | 'NEW' | 'CONFLICT' | 'EXTRA';
+}
+
+export interface TemplateSummary {
+  id: string;
+  name: string;
+  description: string;
+  items: number;
+  updatedAt: string;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  description: string;
+  items: EnvironmentItem[];
+}
+
+/** O que levar. Conflitos só são substituídos se estiverem também em `replace`. */
+export interface Selection {
+  items: string[];
+  replace: string[];
+}
+
 /** Erro da API com o código estável que a interface pode tratar. */
 export class ApiError extends Error {
   constructor(
@@ -582,6 +622,34 @@ export const api = {
     configure('mcp/remove', { projectId, name }),
   planCopyServer: (projectId: string, name: string, targetId: string, replace: boolean) =>
     configure('mcp/copy', { projectId, name, targetId, replace }),
+  templates: () => get<TemplateSummary[]>('/api/templates'),
+  template: (id: string) => get<Template>(`/api/templates/${id}`),
+  createTemplate: (body: {
+    name: string;
+    description: string;
+    projectId?: string;
+    items?: string[];
+  }) => send<{ id: string }>('POST', '/api/templates', body),
+  describeTemplate: async (id: string, name: string, description: string) => {
+    await request(`/api/templates/${id}`, 'PUT', { name, description });
+  },
+  removeTemplate: (id: string) => remove(`/api/templates/${id}`),
+  addTemplateItems: async (id: string, projectId: string, items: string[]) => {
+    await request(`/api/templates/${id}/items`, 'POST', { projectId, items });
+  },
+  removeTemplateItems: async (id: string, items: string[]) => {
+    await request(`/api/templates/${id}/items/remove`, 'POST', { items });
+  },
+  compareTemplate: (id: string, projectId: string) =>
+    get<ComparedItem[]>(`/api/templates/${id}/compare${query({ projectId })}`),
+  planApplyTemplate: (id: string, projectId: string, selection: Selection) =>
+    send<ChangePreview>('POST', `/api/templates/${id}/apply`, { projectId, ...selection }),
+  environment: (projectId: string) =>
+    get<EnvironmentItem[]>(`/api/environment${query({ projectId })}`),
+  compareProjects: (from: string, to: string) =>
+    get<ComparedItem[]>(`/api/environment/compare${query({ from, to })}`),
+  planCopyItems: (from: string, to: string, selection: Selection) =>
+    send<ChangePreview>('POST', '/api/environment/copy', { from, to, ...selection }),
   personalConfig: () =>
     get<{ allowed: boolean; writable: boolean; path: string }>('/api/personal-config'),
   revokePersonalConfig: (write = false) => remove(`/api/personal-config${write ? '/write' : ''}`),

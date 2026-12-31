@@ -92,6 +92,10 @@ export interface DesktopBridge {
   openLocalImport(kind: ResourceKind): Promise<Choice<OpenedImport>>;
   /** Salva uma cópia onde o usuário escolher no diálogo do sistema. */
   exportResource(resource: ResourceRef): Promise<Choice<null>>;
+  /** Salva o template no arquivo que o usuário escolher. */
+  exportTemplate(id: string, name: string): Promise<Choice<null>>;
+  /** Guarda um template de um arquivo. Nada é aplicado a projeto algum. */
+  importTemplate(): Promise<Choice<{ id: string }>>;
   /** Programas instalados que podem abrir um projeto. */
   getPrograms(): Promise<Program[]>;
   /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
@@ -114,6 +118,8 @@ export const channels = {
   setTheme: 'theme:set',
   openLocalImport: 'import:open-local',
   exportResource: 'resource:export',
+  exportTemplate: 'template:export',
+  importTemplate: 'template:import',
   getPrograms: 'project:programs',
   openProject: 'project:open',
   openGitHub: 'github:open',

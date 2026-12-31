@@ -445,7 +445,7 @@ public class SettingsService {
     }
 
     /** {@code Ferramenta} ou {@code Ferramenta(detalhe)}, a forma documentada das regras. */
-    private static void requirePermission(String text) {
+    static void requirePermission(String text) {
         if (!text.matches("[A-Za-z_*][\\w*.:-]*(\\(.+\\))?")) {
             throw ApiException.rejected(
                     "INVALID_VALUE",
@@ -483,6 +483,15 @@ public class SettingsService {
         return List.of(key.split("\\."));
     }
 
+    List<String> path(String key) {
+        var rule = keys.find(key);
+        return path(key, rule == null ? keys.find(key.substring(0, key.indexOf('.'))) : rule);
+    }
+
+    void requireSetting(ConfigTarget target, String key, JsonNode value) {
+        requireType(key, requireRule(target, key), value);
+    }
+
     private static void requireType(String key, Rule rule, JsonNode value) {
         var valid =
                 rule.kind() == Kind.MAP && key.contains(".")
@@ -503,7 +512,7 @@ public class SettingsService {
         }
     }
 
-    private static JsonNode at(JsonNode root, List<String> path) {
+    static JsonNode at(JsonNode root, List<String> path) {
         var node = root;
         for (var name : path) {
             node = node.path(name);
