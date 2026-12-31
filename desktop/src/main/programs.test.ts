@@ -1,11 +1,22 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, join, relative } from 'node:path';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { findGit, findPrograms } from './programs';
 
+let created: string[] = [];
+const temporary = () => {
+  const folder = mkdtempSync(join(tmpdir(), 'aiw-programas-'));
+  created.push(folder);
+  return folder;
+};
+afterEach(() => {
+  created.forEach((folder) => rmSync(folder, { recursive: true }));
+  created = [];
+});
+
 it('encontra só programas instalados e prefere o IntelliJ mais novo', () => {
-  const base = mkdtempSync(join(tmpdir(), 'aiw-programas-'));
+  const base = temporary();
   const create = (...path: string[]) => {
     const file = join(base, ...path);
     mkdirSync(join(file, '..'), { recursive: true });
@@ -26,7 +37,7 @@ it('encontra só programas instalados e prefere o IntelliJ mais novo', () => {
 });
 
 it('procura o Git só em pastas absolutas do PATH', () => {
-  const base = mkdtempSync(join(tmpdir(), 'aiw-git-'));
+  const base = temporary();
   const git = join(base, process.platform === 'win32' ? 'git.exe' : 'git');
   writeFileSync(git, '');
   expect(findGit({ PATH: ['.', 'bin', base].join(delimiter) })).toBe(git);

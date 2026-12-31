@@ -32,7 +32,7 @@ export function Tabs<T extends string>({ label, tabs, active, onChange, children
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex h-[38px] shrink-0 gap-5 border-b px-5"
+        className="flex h-[38px] shrink-0 gap-1 overflow-x-auto border-b px-3.5"
       >
         {tabs.map(({ id, label: text }) => (
           <button
@@ -45,7 +45,7 @@ export function Tabs<T extends string>({ label, tabs, active, onChange, children
             tabIndex={id === active ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              'border-b-2 text-sm font-medium transition-colors',
+              'border-b-2 px-1.5 text-sm font-medium whitespace-nowrap transition-colors',
               id === active
                 ? 'border-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground',

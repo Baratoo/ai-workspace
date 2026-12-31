@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DiffView } from '@/components/ui/diff-view';
+import { FocusedHeading } from '@/components/ui/focused-heading';
 import { ErrorMessage, Loaded } from '@/components/ui/feedback';
 import { api, type InstructionsDocument } from '@/lib/api';
 import { formatDateTime, formatSize } from '@/lib/format';
@@ -41,7 +42,7 @@ export function InstructionsHistory({ projectId, document, onClose, onRestored }
         return (
           <>
             <Toolbar>
-              <h3 className="mr-auto font-medium">Versões anteriores</h3>
+              <FocusedHeading>Versões anteriores</FocusedHeading>
               <Button disabled={busy} onClick={onClose}>
                 Voltar
               </Button>

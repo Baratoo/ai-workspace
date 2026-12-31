@@ -41,7 +41,7 @@ export function DirectoriesView() {
   }
 
   return (
-    <div className="grid min-h-0 min-w-0 grid-cols-[264px_1fr]">
+    <div className="grid min-h-0 min-w-0 grid-cols-[216px_1fr] min-[1000px]:grid-cols-[264px_1fr]">
       <ListColumn
         title="Pastas"
         label="Pastas autorizadas"

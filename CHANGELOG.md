@@ -2,9 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [Não lançado]
+## [0.1.0] - 31/12/2026
 
-### Adicionado no MVP 0.1
+Ainda não publicada.
+
+### Adicionado
 
 - Projetos individuais ou encontrados automaticamente em um diretório, com tecnologias identificadas.
 - Abrir o projeto no Explorador, PowerShell, VS Code ou IntelliJ.
@@ -14,7 +16,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Importação de Skills públicas do GitHub em commit fixado, com inspeção antes de instalar, remoção e restauração.
 - Branch e alterações pendentes de cada projeto.
 
-### Fundação
+## [0.0.1] - 31/12/2026
+
+### Adicionado
 
 - Janela desktop que inicia, acompanha e encerra o serviço local.
 - Autorização de pastas pelo seletor do Windows, navegação pelo conteúdo e remoção do acesso.

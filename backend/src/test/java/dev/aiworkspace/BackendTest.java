@@ -41,8 +41,8 @@ public abstract class BackendTest {
     private final HttpClient http = HttpClient.newHttpClient();
 
     @DynamicPropertySource
-    static void dataDirectory(DynamicPropertyRegistry registry) throws IOException {
-        var directory = Files.createTempDirectory("aiw-test");
+    static void dataDirectory(DynamicPropertyRegistry registry) {
+        var directory = temporaryDirectory("aiw-test");
         registry.add("app.data-dir", () -> slashes(directory));
         registry.add("app.claude-home", () -> slashes(CLAUDE_HOME));
         registry.add("app.claude-json", () -> slashes(CLAUDE_HOME.resolve(".claude.json")));
@@ -52,7 +52,9 @@ public abstract class BackendTest {
 
     private static Path temporaryDirectory(String prefix) {
         try {
-            return Files.createTempDirectory(prefix).toRealPath();
+            // Em target, e não na pasta temporária do usuário: o SQLite segura o arquivo até o fim.
+            var parent = Files.createDirectories(Path.of("target/test-data"));
+            return Files.createTempDirectory(parent, prefix).toRealPath();
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

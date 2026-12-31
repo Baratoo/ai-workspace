@@ -4,33 +4,35 @@ Atualizado em 31/12/2026.
 
 ## Situação
 
-MVP 0.1 em execução na branch `feat/mvp-0.1`, conforme [plans/mvp-0.1.md](plans/mvp-0.1.md). Módulos concluídos: 1 (projetos), 2 (inventário), 3 (CLAUDE.md), 4 (Skills instaladas), 5 (importação) e 6 (Git).
-
-Fase 0 (fundação) concluída. Repositório privado: https://github.com/Baratoo/ai-workspace, branch `main`. CI aprovado em todas as etapas no commit `521fb30`, inclusive auditoria de produção e prova do instalador.
+MVP 0.1 concluído na branch `feat/mvp-0.1`, em Pull Request para a `main`: https://github.com/Baratoo/ai-workspace/pull/4. Plano executado: [plans/mvp-0.1.md](plans/mvp-0.1.md).
 
 ## Próximo passo
 
-Etapa 7: fechamento, com revisão geral, versão 0.1.0 e instalador.
+1. O autor revisa e decide o merge do PR #4.
+2. Usar a 0.1 no dia a dia e anotar o que incomoda.
+3. Planejar a 0.2, conforme o [ROADMAP](ROADMAP.md).
 
 ## Última verificação (31/12/2026, Windows 10)
 
 | Verificação | Resultado |
 |---|---|
 | `pnpm lint`, `typecheck`, `format:check` | Sem problemas |
-| `pnpm test:backend` | 34 testes |
-| `pnpm test` | 36 testes |
-| `pnpm test:e2e` | 12 testes no Electron real |
-| `pnpm verify:package` | Instalar, abrir sem Java nem Node, cair, reabrir e desinstalar |
-| `pnpm dev` | Interface e recarga conectadas |
+| `pnpm test:backend` | 168 testes |
+| `pnpm test` | 68 testes |
+| `pnpm test:e2e` | 17 testes no Electron real, com axe nos dois temas |
+| `pnpm verify:package` | Instalar, atualizar da 0.0.1 mantendo dados, abrir sem Java, Node nem Git, usar os módulos, cair, reabrir e desinstalar |
+| Importação real do GitHub | `webapp-testing`, de anthropics/skills, reconhecida por uma sessão nova do Claude Code |
+| `pnpm dev` | Inicia, com o backend pronto |
 | `pnpm audit --prod` | Sem vulnerabilidades |
-| Skills em sessão nova do Claude Code | 8 externas e 3 próprias |
 
-Instalador: 180 MB; instalado: 396 MB, dos quais 51 MB são o Java. Abertura até a API responder: cerca de 3 a 4 s.
+Instalador: 180 MB. Abertura até a API responder: cerca de 3,5 s.
 
 ## Não verificado
 
-- Windows limpo ou Windows 11: o teste do instalador removeu Java e Node do ambiente, mas na mesma máquina.
-- Leitor de tela: só a verificação automática com axe.
+- Windows limpo ou Windows 11: o teste do instalador remove Java, Node e Git do ambiente, mas na mesma máquina.
+- Leitor de tela: só a verificação automática com axe e a navegação por teclado.
+- Políticas reais de uma organização: testadas só com arquivos simulados.
+- Inventário com a configuração pessoal real do autor: os testes usam uma falsa.
 
 ## Pendências em acompanhamento
 

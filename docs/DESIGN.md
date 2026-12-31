@@ -81,7 +81,7 @@ Hanken Grotesk em toda a interface. JetBrains Mono só para caminhos, código e 
 
 ## Layout
 
-Navegação de 196 px, lista de 264 px e conteúdo flexível; janela mínima de 820 × 520. Cabeçalhos de 52 px alinhados entre colunas, linhas de 33 px. Divisões por linha de 1 px, nunca por cartões.
+Navegação de 196 px, lista de 264 px e conteúdo flexível; abaixo de 1000 px, 164 e 216. Janela mínima de 820 × 520, em que o nome de um item ocupa a linha inteira e escopo e estado descem. Cabeçalhos de 52 px alinhados entre colunas, linhas de 33 px. Divisões por linha de 1 px, nunca por cartões.
 
 ## Elevation & Depth
 
@@ -95,6 +95,7 @@ Raio de 4 a 5 px em controles; listas e painéis com cantos retos.
 
 - **Botão:** um principal por área; os demais são secundários, com borda.
 - **Lista:** a linha inteira é clicável e a selecionada recebe fundo e `aria-current`.
+- **Painel que substitui outro:** `FocusedHeading` recebe o foco; ao voltar, o foco retorna ao item de origem.
 - **Vazio:** diz o que é a área e como começar.
 - **Espera:** texto que só aparece após 400 ms. **Erro:** o que houve e o que fazer, no lugar do conteúdo.
 - **Ícones:** Lucide, 16 px, traço 1,75, sempre ligados a tipo ou ação.

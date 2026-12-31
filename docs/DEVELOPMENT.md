@@ -29,6 +29,10 @@ Os testes de ponta a ponta usam o resultado de `pnpm build`; compile antes.
 | Integração, processos, segurança, acessibilidade | `desktop/e2e` |
 | Instalador | `pnpm verify:package` |
 
+`verify:package` aceita o caminho de um instalador anterior e prova também a atualização.
+
+Os testes nunca leem a sua configuração do Claude Code: o backend não tem caminho padrão para ela, e os testes no Electron usam `CLAUDE_CONFIG_DIR` em pasta temporária. O GitHub é falso (`AIW_GITHUB_URL`).
+
 As capturas dos dois temas ficam em `desktop/test-results/visual`.
 
 ## Fluxo

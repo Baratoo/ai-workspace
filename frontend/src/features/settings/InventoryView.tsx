@@ -4,7 +4,7 @@ import { Loaded } from '@/components/ui/feedback';
 import { api, type Inventory, type InventoryItem } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
-import { scopeLabels, statusLabels } from './labels';
+import { scopeLabels, scopedRow, statusLabels } from './labels';
 import { useAllowPersonalConfig } from './use-allow-personal-config';
 
 const sections: { kind: InventoryItem['kind']; title: string; rule: string }[] = [
@@ -46,7 +46,7 @@ function InventoryContent({
   const visible = useMemo(() => groupByKind(items, deferredQuery), [items, deferredQuery]);
 
   return (
-    <div className="overflow-y-auto pb-6">
+    <div className="@container overflow-y-auto pb-6">
       {!personalIncluded && (
         <div className="border-b bg-rail px-5 py-3">
           <div className="flex items-center justify-between gap-4">
@@ -123,10 +123,8 @@ function Row({ item }: { item: InventoryItem }) {
   const { name, scope, file, status, values, note } = item;
   const inactive = status === 'OVERRIDDEN' || status === 'IGNORED';
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_120px_110px] gap-x-4 border-b px-5 py-2">
-      <span className={cn('truncate font-medium', inactive && 'text-muted-foreground')}>
-        {name}
-      </span>
+    <li className={cn(scopedRow.row, 'border-b')}>
+      <span className={cn(scopedRow.name, inactive && 'text-muted-foreground')}>{name}</span>
       <span className="text-sm text-muted-foreground">{scopeLabels[scope]}</span>
       <span
         className={cn(
@@ -137,7 +135,7 @@ function Row({ item }: { item: InventoryItem }) {
       >
         {statusLabels[status]}
       </span>
-      <div className="col-span-3 min-w-0 text-sm text-muted-foreground select-text">
+      <div className="col-span-full min-w-0 text-sm text-muted-foreground select-text">
         <Values values={values} />
         {note !== null && <p className="text-foreground">{note}</p>}
         {file !== name && <p className="font-mono text-xs break-all">{file}</p>}

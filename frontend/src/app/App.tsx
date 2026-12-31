@@ -27,7 +27,7 @@ export function App() {
   const View = sections.find(({ id }) => id === section)!.view;
 
   return (
-    <div className="grid h-full grid-cols-[196px_1fr]">
+    <div className="grid h-full grid-cols-[164px_1fr] min-[1000px]:grid-cols-[196px_1fr]">
       <nav aria-label="Principal" className="flex flex-col gap-0.5 border-r bg-rail p-2.5">
         <p className="px-2.5 pt-1.5 pb-3 font-semibold">AI Workspace</p>
         {sections.map(({ id, label, icon: Icon }) => (

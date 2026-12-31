@@ -1,5 +1,7 @@
 # MVP (versão 0.1)
 
+**Situação:** implementado em 31/12/2026. Verificações em [PROGRESS.md](PROGRESS.md).
+
 **Objetivo:** responder em segundos "o que está configurado neste projeto e de onde vem?" e permitir instalar uma Skill de terceiros com segurança.
 
 ## Entregas, na ordem de construção

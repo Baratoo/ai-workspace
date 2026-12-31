@@ -57,7 +57,7 @@ export function PathItem({
     >
       <span className="block truncate font-medium">{name}</span>
       <span className="block truncate font-mono text-xs text-muted-foreground">
-        {shortenStart(parent, 31)}
+        {shortenStart(parent, 25)}
       </span>
       {note}
     </button>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/feedback';
+import { FocusedHeading } from '@/components/ui/focused-heading';
 import { api, type SkillPreview, type SkillSource } from '@/lib/api';
 import { SkillContents } from './SkillContents';
 
@@ -55,14 +56,17 @@ export function SkillImport({ projectId, onClose, onInstalled }: Props) {
     } else onClose();
   }
 
+  const title = preview?.name ?? (source && `Skills em ${source.repository}`);
   const blocked = preview?.findings.some(({ level }) => level === 'BLOCKING') ?? false;
 
   return (
     <>
       <div className="flex min-h-[46px] shrink-0 items-center gap-2 border-b px-5 py-2">
-        <h3 className="mr-auto truncate font-medium">
-          {preview ? preview.name : source ? `Skills em ${source.repository}` : 'Importar Skill'}
-        </h3>
+        {title === undefined ? (
+          <h3 className="mr-auto font-medium">Importar Skill</h3>
+        ) : (
+          <FocusedHeading key={title}>{title}</FocusedHeading>
+        )}
         <Button disabled={busy !== undefined} onClick={back}>
           Voltar
         </Button>

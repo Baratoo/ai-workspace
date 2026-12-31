@@ -51,7 +51,10 @@ function FilePicker({
   onSelect: (key: string) => void;
 }) {
   return (
-    <nav aria-label="Arquivos de instruções" className="flex shrink-0 gap-1 border-b px-4 py-1.5">
+    <nav
+      aria-label="Arquivos de instruções"
+      className="flex shrink-0 flex-wrap gap-1 border-b px-4 py-1.5"
+    >
       {items.map(({ key, path, exists }) => (
         <button
           key={key}
@@ -60,7 +63,7 @@ function FilePicker({
           aria-current={key === selected || undefined}
           onClick={() => onSelect(key)}
           className={cn(
-            'h-[26px] rounded-md px-2 text-sm transition-colors',
+            'h-[26px] rounded-md px-2 text-sm whitespace-nowrap transition-colors',
             key === selected ? 'bg-selected font-medium' : 'hover:bg-hover',
             !exists && 'text-muted-foreground',
           )}

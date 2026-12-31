@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DiffView } from '@/components/ui/diff-view';
+import { FocusedHeading } from '@/components/ui/focused-heading';
 import { ErrorMessage, Loaded } from '@/components/ui/feedback';
 import { api, ApiError, type InstructionsDocument } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
@@ -49,19 +50,21 @@ function LoadedEditor({
 }) {
   const draftKey = `${projectId}:${document.key}`;
   const [draft, setLocalDraft] = useState<Draft | undefined>(() => getDraft(draftKey));
-  const [mode, setMode] = useState<'edit' | 'review' | 'history'>('edit');
+  const [mode, changeMode] = useState<'edit' | 'review' | 'history'>('edit');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
-  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  // Só ao voltar de outro painel; abrir a aba não tira o foco dela.
+  const [returned, setReturned] = useState(false);
 
   const text = draft?.text ?? document.text;
   const dirty = draft !== undefined && draft.text !== document.text;
   const changedOutside = dirty && draft.baseHash !== document.hash;
 
-  useEffect(() => {
-    if (mode === 'review') reviewHeading.current?.focus();
-  }, [mode]);
+  function setMode(next: typeof mode) {
+    changeMode(next);
+    setReturned(next === 'edit');
+  }
 
   function update(next: Draft | undefined) {
     setLocalDraft(next);
@@ -128,9 +131,9 @@ function LoadedEditor({
       <>
         {warning}
         <Toolbar>
-          <h3 ref={reviewHeading} tabIndex={-1} className="mr-auto font-medium outline-none">
+          <FocusedHeading>
             {document.exists ? 'Alterações em' : 'Novo arquivo'} {document.path}
-          </h3>
+          </FocusedHeading>
           <Button disabled={busy} onClick={() => setMode('edit')}>
             Voltar
           </Button>
@@ -177,6 +180,7 @@ function LoadedEditor({
       <textarea
         aria-label={`Conteúdo de ${document.path}`}
         value={text}
+        autoFocus={returned}
         readOnly={!document.editable}
         spellCheck={false}
         onChange={(event) => edit(event.target.value)}

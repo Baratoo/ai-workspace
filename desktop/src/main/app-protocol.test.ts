@@ -1,22 +1,25 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bundledAssets, createAppProtocolHandler } from './app-protocol';
 
 const ID = '3f0c1f6e-8f5d-4a4b-9a51-0d3c5d1f2a77';
 const callApi = vi.fn(async () => new Response('{}', { status: 200 }));
+let base: string;
 let handle: (request: Request) => Promise<Response>;
 
 beforeEach(() => {
   callApi.mockClear();
-  const base = mkdtempSync(join(tmpdir(), 'aiw-assets-'));
+  base = mkdtempSync(join(tmpdir(), 'aiw-assets-'));
   mkdirSync(join(base, 'renderer/assets'), { recursive: true });
   writeFileSync(join(base, 'renderer/index.html'), '<html>');
   writeFileSync(join(base, 'renderer/assets/app.js'), 'js');
   writeFileSync(join(base, 'segredo.txt'), 'segredo');
   handle = createAppProtocolHandler({ callApi, assets: bundledAssets(join(base, 'renderer')) });
 });
+
+afterEach(() => rmSync(base, { recursive: true }));
 
 describe('arquivos da interface', () => {
   it('serve os arquivos do pacote com CSP restritiva', async () => {

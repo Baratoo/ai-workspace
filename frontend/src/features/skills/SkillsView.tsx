@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loaded } from '@/components/ui/feedback';
-import { scopeLabels, statusLabels } from '@/features/settings/labels';
+import { scopeLabels, scopedRow, statusLabels } from '@/features/settings/labels';
 import { api, type Inventory, type InventoryItem } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
 import { RemovedSkills } from './RemovedSkills';
+import { FocusedHeading } from '@/components/ui/focused-heading';
 import { SkillContents } from './SkillContents';
 import { SkillImport } from './SkillImport';
 import { SkillOrigin } from './SkillOrigin';
@@ -17,6 +18,7 @@ export function SkillsView({ projectId }: { projectId: string }) {
     refreshOnFocus: true,
   });
   const [openKey, setOpenKey] = useState<string>();
+  const [lastOpen, setLastOpen] = useState<string>();
   const [importing, setImporting] = useState(false);
   if (importing) {
     return (
@@ -49,7 +51,11 @@ export function SkillsView({ projectId }: { projectId: string }) {
           <SkillList
             projectId={projectId}
             skills={data}
-            onOpen={(item) => setOpenKey(keyOf(item))}
+            lastOpen={lastOpen}
+            onOpen={(item) => {
+              setOpenKey(keyOf(item));
+              setLastOpen(keyOf(item));
+            }}
             onImport={() => setImporting(true)}
             onRestored={reload}
           />
@@ -62,18 +68,20 @@ export function SkillsView({ projectId }: { projectId: string }) {
 function SkillList({
   projectId,
   skills: { items, problems, personalIncluded },
+  lastOpen,
   onOpen,
   onImport,
   onRestored,
 }: {
   projectId: string;
   skills: Inventory;
+  lastOpen: string | undefined;
   onOpen: (item: InventoryItem) => void;
   onImport: () => void;
   onRestored: () => void;
 }) {
   return (
-    <div className="overflow-y-auto pb-6">
+    <div className="@container overflow-y-auto pb-6">
       <div className="flex items-center justify-end border-b px-5 py-2">
         <Button variant="primary" onClick={onImport}>
           Importar do GitHub
@@ -100,10 +108,12 @@ function SkillList({
           <li key={keyOf(item)} className="border-b">
             <button
               type="button"
+              // Ao voltar, o teclado continua de onde estava.
+              autoFocus={keyOf(item) === lastOpen}
               onClick={() => onOpen(item)}
-              className="grid w-full grid-cols-[minmax(0,1fr)_120px_110px] gap-x-4 px-5 py-2 text-left transition-colors hover:bg-hover"
+              className={cn(scopedRow.row, 'w-full text-left transition-colors hover:bg-hover')}
             >
-              <span className="truncate font-medium">
+              <span className={scopedRow.name}>
                 {item.name}
                 {item.kind === 'COMMAND' && (
                   <span className="ml-2 text-sm font-normal text-muted-foreground">comando</span>
@@ -118,10 +128,10 @@ function SkillList({
               >
                 {statusLabels[item.status]}
               </span>
-              <span className="col-span-3 line-clamp-2 text-sm text-muted-foreground">
+              <span className="col-span-full line-clamp-2 text-sm text-muted-foreground">
                 {item.values[0] ?? 'Sem descrição.'}
               </span>
-              {item.note !== null && <span className="col-span-3 text-sm">{item.note}</span>}
+              {item.note !== null && <span className="col-span-full text-sm">{item.note}</span>}
             </button>
           </li>
         ))}
@@ -147,7 +157,7 @@ function InstalledSkill({
   return (
     <>
       <div className="flex min-h-[46px] shrink-0 items-center gap-2 border-b px-5 py-2">
-        <h3 className="mr-auto truncate font-medium">{item.name}</h3>
+        <FocusedHeading>{item.name}</FocusedHeading>
         <Button onClick={onClose}>Voltar</Button>
       </div>
       <div className="overflow-y-auto pb-6">
