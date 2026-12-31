@@ -1,0 +1,23 @@
+{
+  "name": "desktop",
+  "productName": "AI Workspace",
+  "description": "Gerenciador local de ambientes do Claude Code",
+  "author": "AI Workspace",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@electron/fuses": "2.1.3",
+    "@playwright/test": "1.66.1",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2"
+  }
+}

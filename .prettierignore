@@ -1,0 +1,10 @@
+.claude/skills
+.impeccable
+.tools
+backend
+pnpm-lock.yaml
+**/dist
+**/out
+**/release
+**/test-results
+*.md

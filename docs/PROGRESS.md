@@ -1,0 +1,40 @@
+# Progresso
+
+Atualizado em 31/12/2026.
+
+## Situação
+
+Fase 0 (fundação) concluída localmente. Repositório Git local na branch `main`, sem remoto.
+
+## Próximo passo
+
+1. Criar o repositório no GitHub e fazer o push, **somente quando o autor autorizar**, e confirmar que o CI passa.
+2. Planejar o item 1 do [MVP](MVP.md), projetos, resolvendo as questões listadas nele. A forma de adicionar já está decidida (decisão 16).
+
+## Última verificação (31/12/2026, Windows 10)
+
+| Verificação | Resultado |
+|---|---|
+| `pnpm lint`, `typecheck`, `format:check` | Sem problemas |
+| `pnpm test:backend` | 34 testes |
+| `pnpm test` | 36 testes |
+| `pnpm test:e2e` | 12 testes no Electron real |
+| `pnpm verify:package` | Instalar, abrir sem Java nem Node, cair, reabrir e desinstalar |
+| `pnpm dev` | Interface e recarga conectadas |
+| `pnpm audit --prod` | Sem vulnerabilidades |
+| Skills em sessão nova do Claude Code | 8 externas e 3 próprias |
+
+Instalador: 180 MB; instalado: 396 MB, dos quais 51 MB são o Java. Abertura até a API responder: cerca de 3 a 4 s.
+
+## Não verificado
+
+- GitHub Actions: o `ci.yml` só roda depois do primeiro push.
+- Windows limpo ou Windows 11: o teste do instalador removeu Java e Node do ambiente, mas na mesma máquina.
+- Leitor de tela: só a verificação automática com axe.
+
+## Pendências em acompanhamento
+
+- Em uma das primeiras execuções da suíte de ponta a ponta, dois testes de aviso de falha do backend não encontraram o alerta. Não se repetiu em dezenas de execuções e a causa não foi determinada. Se voltar, o `desktop.log` fica anexado ao resultado.
+- `pnpm audit` aponta 36 alertas em `tar`, `minimatch` e `semver`, dependências internas do `electron-builder`. Só rodam ao gerar o instalador. Forçar versões principais novas poderia quebrá-lo; aguardar atualização.
+- Instalador sem assinatura digital.
+- Licença do projeto não definida.

@@ -1,0 +1,22 @@
+# Decisões
+
+Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; a 16 foi definida pelo autor para o MVP e ainda não está implementada.
+
+| # | Decisão | Motivo | Alternativa descartada |
+|---|---|---|---|
+| 1 | Electron | Ciclo de vida do Java em TypeScript, Chromium previsível, sem terceira linguagem | Tauri: instalador menor, mas exige Rust e C++; o runtime Java reduz essa vantagem |
+| 2 | O processo principal repassa a API | Token e porta fora da interface, mesma origem, sem CORS | Interface chamar `127.0.0.1` direto |
+| 3 | Porta 0 e aviso pelo stdout | Sem conflito nem corrida por porta | Porta fixa ou sorteada antes |
+| 4 | Token e encerramento pelo stdin | Segredo invisível a outros processos e nenhum Java órfão no Windows | Variável de ambiente; rota de desligamento |
+| 5 | Índice fixo de arquivos em `app://` | Não há resolução de caminho para atacar | Sanear o caminho recebido |
+| 6 | `JdbcClient` + Flyway | SQL visível, bom para aprender, sem camada extra | JPA/Hibernate: dialeto SQLite de terceiros e mais complexidade |
+| 7 | Filtro próprio em vez de Spring Security | Uma regra única e curta, testada com HTTP real | Spring Security, se surgirem usuários ou papéis |
+| 8 | TypeScript 6.0 | `typescript-eslint` 8.79 exige `<6.1` | TypeScript 7.1 sem lint com tipos |
+| 9 | JDK em `.tools/` | Não toca nos Javas 20 e 21 do computador | Instalar globalmente |
+| 10 | Git CLI no MVP | Mesmo comportamento que o usuário vê; endurecida conforme [SECURITY.md](SECURITY.md) | JGit: não exige Git instalado, mas difere em filtros e configuração |
+| 11 | axe no Playwright | `eslint-plugin-jsx-a11y` não suporta ESLint 10; axe avalia a tela real | Voltar ao ESLint 9 |
+| 12 | Skills copiadas em commit fixado | Revisáveis no Git e sem mudança silenciosa | Plugins com atualização pelo marketplace |
+| 13 | Três colunas, âmbar, Hanken Grotesk | Escolha do autor entre três direções; a fonte Geist foi trocada por ser apontada como genérica pelo Impeccable | Árvore única; barra superior |
+| 14 | Sem hooks, subagents ou MCP no projeto | Nenhum uso concreto ainda | Criar por antecipação |
+| 15 | Sem roteador, React Query ou Radix | Duas telas e três consultas não justificam | Adicionar quando houver necessidade |
+| 16 | Adicionar projeto individual ou diretório com vários projetos, identificados automaticamente | Atende quem tem um projeto isolado e quem agrupa todos em uma pasta | Pasta autorizada ser sempre um único projeto |

@@ -1,0 +1,139 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { createInterface } from 'node:readline';
+import type { BackendState } from '../shared/bridge';
+import type { Log } from './log';
+
+const READY = /^AIW_READY (\d{1,5})$/;
+const FAILURE_MESSAGE = 'O serviço local não iniciou. Consulte os logs para ver a causa.';
+const CRASH_MESSAGE = 'O serviço local parou de funcionar. Tente reiniciá-lo.';
+
+/** Só o necessário: variáveis como JAVA_TOOL_OPTIONS ou SPRING_* alterariam o backend. */
+const INHERITED_ENV = ['SystemRoot', 'TEMP', 'TMP', 'USERPROFILE', 'HOME', 'LANG'];
+
+export interface BackendOptions {
+  javaPath: string;
+  jarPath: string;
+  dataDirectory: string;
+  workingDirectory: string;
+  log: Log;
+  onState: (state: BackendState) => void;
+  startTimeoutMs?: number;
+  stopTimeoutMs?: number;
+}
+
+interface Connection {
+  origin: string;
+  token: string;
+}
+
+/** Dono do processo Java: inicia, descobre a porta, autentica as chamadas e encerra. */
+export class Backend {
+  private process: ChildProcessWithoutNullStreams | undefined;
+  private connection: Connection | undefined;
+  private current: BackendState = { status: 'starting' };
+
+  constructor(private readonly options: BackendOptions) {}
+
+  get state(): BackendState {
+    return this.current;
+  }
+
+  start(): void {
+    if (this.process) return;
+    const { javaPath, jarPath, dataDirectory, workingDirectory, log } = this.options;
+    this.setState({ status: 'starting' });
+
+    const token = randomBytes(32).toString('base64url');
+    const child = spawn(
+      javaPath,
+      [
+        '-Xmx256m',
+        '-XX:+UseSerialGC',
+        '-XX:TieredStopAtLevel=1',
+        '-jar',
+        jarPath,
+        '--spring.config.location=classpath:/',
+        `--app.data-dir=${dataDirectory.replaceAll('\\', '/')}`,
+      ],
+      {
+        cwd: workingDirectory,
+        env: Object.fromEntries(INHERITED_ENV.map((name) => [name, process.env[name]])),
+        windowsHide: true,
+      },
+    );
+    this.process = child;
+    log(`backend: iniciando (pid ${child.pid ?? 'nenhum'})`);
+
+    const timeout = setTimeout(() => {
+      log('backend: tempo limite de inicialização');
+      child.kill();
+    }, this.options.startTimeoutMs ?? 60_000);
+
+    // Se o processo morrer antes de ler o token, a escrita falha; 'exit' trata o caso.
+    child.stdin.on('error', () => undefined);
+    child.stdin.write(`${token}\n`);
+
+    createInterface({ input: child.stdout }).on('line', (line) => {
+      const port = Number(READY.exec(line)?.[1]);
+      if (!port || this.process !== child) return;
+      clearTimeout(timeout);
+      this.connection = { origin: `http://127.0.0.1:${port}`, token };
+      log('backend: pronto');
+      this.setState({ status: 'ready' });
+    });
+    createInterface({ input: child.stderr }).on('line', (line) => log(`backend stderr: ${line}`));
+
+    let finished = false;
+    const finish = (reason: string) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      log(`backend: ${reason}`);
+      if (this.process !== child) return; // encerramento pedido por stop()
+      const wasReady = this.connection !== undefined;
+      this.process = undefined;
+      this.connection = undefined;
+      this.setState({ status: 'failed', message: wasReady ? CRASH_MESSAGE : FAILURE_MESSAGE });
+    };
+    child.once('error', (error) => finish(`falha ao executar: ${error.message}`));
+    child.once('exit', (code) => finish(`encerrado (código ${code ?? 'sinal'})`));
+  }
+
+  /** Fecha o stdin, que é o pedido de encerramento limpo, e força após o tempo limite. */
+  async stop(): Promise<void> {
+    const child = this.process;
+    this.process = undefined;
+    this.connection = undefined;
+    if (!child || child.exitCode !== null || child.pid === undefined) return;
+    await new Promise<void>((resolve) => {
+      const force = setTimeout(() => {
+        this.options.log('backend: encerramento forçado');
+        child.kill();
+      }, this.options.stopTimeoutMs ?? 5_000);
+      child.once('exit', () => {
+        clearTimeout(force);
+        resolve();
+      });
+      child.stdin.end();
+    });
+  }
+
+  async restart(): Promise<void> {
+    await this.stop();
+    this.start();
+  }
+
+  /** Chamada autenticada. O token nunca sai desta classe. */
+  async fetch(pathAndQuery: string, init: RequestInit = {}): Promise<Response> {
+    if (!this.connection) return new Response(null, { status: 503 });
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${this.connection.token}`);
+    return fetch(this.connection.origin + pathAndQuery, { ...init, headers, redirect: 'error' });
+  }
+
+  private setState(state: BackendState): void {
+    this.current = state;
+    this.options.onState(state);
+  }
+}

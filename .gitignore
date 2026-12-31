@@ -1,0 +1,38 @@
+# Ferramentas e saídas locais
+.tools/
+node_modules/
+dist/
+out/
+target/
+release/
+test-results/
+playwright-report/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Segredos e dados pessoais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.db
+*.db-shm
+*.db-wal
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Impeccable: estado de execução
+.impeccable/*
+!.impeccable/config.json
+!.impeccable/design.json
+!.impeccable/surfaces/
+
+# IDE e sistema
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+.DS_Store

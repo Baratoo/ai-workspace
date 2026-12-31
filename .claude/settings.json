@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": { "DO_NOT_TRACK": "1", "IMPECCABLE_NO_UPDATE_CHECK": "1" },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm lint)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm test)",
+      "Bash(pnpm build)",
+      "Bash(pnpm format:check)",
+      "PowerShell(pnpm lint)",
+      "PowerShell(pnpm typecheck)",
+      "PowerShell(pnpm test)",
+      "PowerShell(pnpm build)",
+      "PowerShell(pnpm format:check)",
+      "Bash(git status *)",
+      "Bash(git diff --stat *)",
+      "PowerShell(git status *)",
+      "PowerShell(git diff --stat *)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git remote *)",
+      "Bash(gh repo *)",
+      "Bash(gh release *)",
+      "Bash(gh pr *)",
+      "Bash(npm publish *)",
+      "Bash(pnpm publish *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)",
+      "PowerShell(git pull *)",
+      "PowerShell(git merge *)",
+      "PowerShell(git rebase *)",
+      "PowerShell(git reset *)",
+      "PowerShell(git clean *)",
+      "PowerShell(git remote *)",
+      "PowerShell(gh repo *)",
+      "PowerShell(gh release *)",
+      "PowerShell(gh pr *)",
+      "PowerShell(npm publish *)",
+      "PowerShell(pnpm publish *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude.json)",
+      "Read(~/.ssh/**)"
+    ]
+  }
+}

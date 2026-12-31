@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/* Tokens descritos em docs/DESIGN.md. O tema segue o sistema operacional. */
+:root {
+  color-scheme: light;
+  --background: #fbfbfa;
+  --rail: #f1f1ef;
+  --foreground: #21211f;
+  --muted-foreground: #62625d;
+  --border: #dededa;
+  --primary: #8a4b08;
+  --primary-hover: #743e05;
+  --primary-foreground: #ffffff;
+  --selected: #f3e9db;
+  --hover: #f3f3f1;
+  --destructive: #a8281e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #1b1b1a;
+    --rail: #151514;
+    --foreground: #e9e8e4;
+    --muted-foreground: #a3a29b;
+    --border: #353532;
+    --primary: #e2a55b;
+    --primary-hover: #edb775;
+    --primary-foreground: #241603;
+    --selected: #37301f;
+    --hover: #252523;
+    --destructive: #f0958a;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-rail: var(--rail);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-selected: var(--selected);
+  --color-hover: var(--hover);
+  --color-destructive: var(--destructive);
+  --font-sans: 'Hanken Grotesk Variable', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --radius-sm: 4px;
+  --radius-md: 5px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.45;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+  #root {
+    height: 100%;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* Só aparece quando a espera é perceptível, para não piscar em pastas rápidas. */
+@utility delayed-notice {
+  animation: delayed-notice 0s 400ms both;
+}
+@keyframes delayed-notice {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/* Alto contraste do Windows remove fundos; a seleção precisa de contorno. */
+@media (forced-colors: active) {
+  [aria-current] {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

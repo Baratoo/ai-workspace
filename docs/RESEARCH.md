@@ -1,0 +1,49 @@
+# Pesquisa
+
+Consultas de 31/12/2026. Números de estrelas são aproximados.
+
+## Ferramentas existentes
+
+| Ferramenta | O que faz | Tecnologia |
+|---|---|---|
+| [CC Switch](https://github.com/farion1231/cc-switch) (165 mil, MIT) | Troca de provedores, MCP, Skills do GitHub e skills.sh, prompts, sessões; 20 ferramentas | Tauri |
+| [Skills Manager](https://github.com/xingkongliang/skills-manager) (8 mil, MIT) | Biblioteca de Skills, presets, projetos, comparação com a origem, backup | Tauri |
+| [Code Manager](https://github.com/maguowei/code-manager) (160, MIT) | Perfis, memória, Skills e sessões do Claude Code | Tauri |
+
+**Conclusão:** importar Skills com um clique já é comum. O espaço está em mostrar, por projeto, o que vale e de onde vem; inspecionar antes de instalar; e ligar a história do ambiente de IA ao Git.
+
+**Limite:** a comparação usou os READMEs; os produtos não foram testados. "Não encontrei" não significa que não existe.
+
+## Claude Code
+
+| Fato | Fonte |
+|---|---|
+| Precedência: gerenciada > linha de comando > projeto local > projeto > usuário | [settings](https://code.claude.com/docs/en/settings) |
+| Configuração de projeto local: `.claude/settings.local.json` | [settings](https://code.claude.com/docs/en/settings) |
+| CLAUDE.md são concatenados, do diretório mais alto ao atual; `CLAUDE.local.md` vem depois | [memory](https://code.claude.com/docs/en/memory) |
+| CLAUDE.md gerenciado no Windows: `C:\Program Files\ClaudeCode\CLAUDE.md` | [memory](https://code.claude.com/docs/en/memory) |
+| Importação com `@caminho`, até quatro níveis | [memory](https://code.claude.com/docs/en/memory) |
+| `AGENTS.md` também pode ser lido no lugar do CLAUDE.md | [memory](https://code.claude.com/docs/en/memory) |
+| Skills de mesmo nome: organização > pessoal > projeto | [skills](https://code.claude.com/docs/en/skills) |
+| `~/.claude/skills/synced` é reservado às Skills do claude.ai | [skills](https://code.claude.com/docs/en/skills) |
+| Subagents: o do projeto vence o pessoal, ao contrário das Skills | [sub-agents](https://code.claude.com/docs/en/sub-agents) |
+| MCP: local e usuário em `~/.claude.json`; projeto em `.mcp.json` | [mcp](https://code.claude.com/docs/en/mcp) |
+| Permissões: negar, perguntar, permitir, nesta ordem; especificidade não importa | [permissions](https://code.claude.com/docs/en/permissions) |
+
+## Plataforma
+
+| Fato | Fonte |
+|---|---|
+| Spring Boot 4.2.1 aceita Java 17 a 27 | [requisitos](https://docs.spring.io/spring-boot/system-requirements.html) |
+| Spring Boot 4.0 encerra o suporte aberto em 31/12/2026 | [endoflife.date](https://endoflife.date/spring-boot) |
+| Electron 45 tem suporte até 27/04/2027 | [endoflife.date](https://endoflife.date/electron) |
+| Protocolo próprio é recomendado no lugar de `file://` | [Electron Security](https://www.electronjs.org/docs/latest/tutorial/security) |
+| `typescript-eslint` ainda não suporta TypeScript 7 | [issue 12518](https://github.com/typescript-eslint/typescript-eslint/issues/12518) |
+
+## Descobertas na implementação
+
+- `Path.toRealPath()` aceita `NUL` e `CON` como se fossem arquivos da pasta; é preciso recusar nomes de dispositivo.
+- Junctions do Windows aparecem em Java como `isOther()`, não como link simbólico.
+- `app.process()` do Playwright com Electron é um `cmd.exe` intermediário no Windows.
+- `page.evaluate()` ignora a CSP para `eval`; teste em outra tarefa (`setTimeout`).
+- O `tar` sai com código 2 quando um filtro não encontra nada, mesmo tendo extraído o resto.

@@ -1,0 +1,37 @@
+# Segurança
+
+## O que protegemos
+
+Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP) e a integridade do que for instalado.
+
+## Barreiras atuais
+
+| Ameaça | Proteção | Onde é testada |
+|---|---|---|
+| Site aberto no navegador chama a API | Loopback, token, `Host` exato e recusa de qualquer `Origin` | `LocalApiSecurityFilterTest` |
+| Outro programa descobre a API | Token de 256 bits por execução, fora de argumentos, ambiente e logs | `LocalApiSecurityFilterTest`, `verify:package` |
+| Interface comprometida lê arquivos do pacote ou do disco | `app://` serve por índice de arquivos fixo; texto da URL nunca vira caminho | `app-protocol.test.ts`, `security.spec.ts` |
+| Interface comprometida chama rotas indevidas | Lista de rotas permitidas; o resto é negado | `app-protocol.test.ts`, `security.spec.ts` |
+| Interface autoriza uma pasta sozinha | Só o processo principal, após o seletor nativo | `security.spec.ts` |
+| Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
+| Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `AuthorizedDirectoryApiTest` |
+| Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
+| Escalada pelo Electron | `contextIsolation`, `sandbox`, sem Node na página, navegação, janelas e permissões negadas, IPC com origem validada, fuses | `security.spec.ts`; os fuses são aplicados no empacotamento |
+| Variáveis de ambiente alteram o backend | Só seis variáveis são herdadas; configuração lida apenas do JAR | Revisão de código |
+
+## Limites conhecidos
+
+- **Programas maliciosos com o mesmo usuário do Windows** já podem ler os mesmos arquivos e a memória do aplicativo. O token não protege contra isso.
+- Entre validar um caminho e usá-lo há uma janela mínima. Explorá-la exige já poder alterar a pasta.
+- O instalador não é assinado.
+- O banco e os logs não são criptografados. Contêm caminhos de pastas, nunca conteúdo ou segredos.
+- O instalador é gerado com dependências de build que têm alertas conhecidos (ver [PROGRESS.md](PROGRESS.md)). Nenhuma vai para o aplicativo.
+
+## Regras para o que vem
+
+- **Gravação:** autorização, detecção de mudança externa por hash, backup, arquivo temporário e troca atômica. Propriedades desconhecidas são preservadas.
+- **Importação de Skills:** commit fixado, limites de tamanho e quantidade, sem links, nada executado, conteúdo mostrado antes de instalar.
+- **Git:** CLI só de leitura, argumentos fixos, com `core.fsmonitor`, diff externo e textconv desativados, porque a configuração de um repositório pode executar programas.
+- **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.
+- **`~/.claude.json`:** tem dados de conta. Ler só os campos necessários e mascarar `env` e cabeçalhos.
+- **Permissões:** nunca ampliar automaticamente.

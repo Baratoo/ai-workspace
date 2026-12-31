@@ -1,0 +1,50 @@
+# Arquitetura
+
+```text
+┌──────────────── Electron ────────────────┐      ┌────────── Java 25 ──────────┐
+│ React (sandbox)      Processo principal  │ HTTP │ Spring Boot                 │
+│   fetch('/api/…') ─► app:// ─► Backend ──┼─────►│ filtro ► domínio ► SQLite   │
+│   window.desktop ──► IPC restrito        │token │                 └► arquivos │
+└──────────────────────────────────────────┘      └─────────────────────────────┘
+```
+
+## Responsabilidades
+
+| Parte | Faz | Não faz |
+|---|---|---|
+| `frontend/` | Interface e estado de tela | Conhecer porta, token ou disco |
+| `desktop/` | Janela, ciclo de vida do backend, seletor de pasta, repasse da API | Regra de negócio |
+| `backend/` | Regras, arquivos, persistência, Git e integrações | Abrir janelas |
+
+## Ciclo de vida
+
+1. O Electron gera um token de 256 bits e inicia o Java com um ambiente mínimo.
+2. O token vai na primeira linha do stdin.
+3. O Spring sobe em `127.0.0.1`, em porta livre escolhida pelo sistema, e escreve `AIW_READY <porta>` no stdout.
+4. A interface, que já está aberta, recebe o estado `ready` por IPC e começa a consultar a API.
+5. Ao sair, o Electron fecha o stdin; o Spring encerra. Passados 5 s, o processo é finalizado à força.
+
+Se o Electron cair, o sistema fecha o stdin e o backend termina sozinho. Se o backend cair ou não iniciar em 60 s, a interface explica e oferece reinício e logs. Uma segunda instância apenas traz a primeira para a frente.
+
+## Comunicação
+
+- A interface usa URLs relativas (`/api/...`) no protocolo `app://bundle`. O processo principal só repassa método e caminho presentes em `INTERFACE_ROUTES`.
+- `POST /api/authorized-directories` não está na lista: só o processo principal chama, após o seletor nativo.
+- Erros seguem `application/problem+json`, com `detail` exibível e `code` estável.
+
+## Dados
+
+`%APPDATA%\AI Workspace\data` (no desenvolvimento, `AI Workspace Dev`):
+
+- `ai-workspace.db`: SQLite em WAL, migrado pelo Flyway na inicialização.
+- `logs/backend.log` e `logs/desktop.log`, com rotação.
+
+Desinstalar o aplicativo não apaga esses dados.
+
+## Backend
+
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system` e `workspace`. O acesso a disco passa por `AuthorizedPathResolver`.
+
+## Distribuição
+
+`jlink` gera um runtime só com os módulos necessários. O `electron-builder` empacota Electron, interface, JAR e runtime em um instalador NSIS por usuário, sem privilégio de administrador.

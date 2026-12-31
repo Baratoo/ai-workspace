@@ -1,0 +1,14 @@
+packages:
+  - frontend
+  - desktop
+minimumReleaseAgeExclude:
+  - '@fontsource-variable/geist@6.0.2'
+  - eslint-config-prettier@10.3.0
+  - lucide-react@1.98.0
+  - '@fontsource-variable/hanken-grotesk@6.0.2'
+  - '@fontsource-variable/jetbrains-mono@6.0.2'
+savePrefix: ''
+# Nenhum pacote precisa executar scripts na instalação.
+allowBuilds:
+  electron-winstaller: false
+  esbuild: false

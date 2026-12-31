@@ -1,0 +1,16 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { channels, type BackendState, type DesktopBridge } from '../shared/bridge';
+
+const bridge: DesktopBridge = {
+  getBackendState: () => ipcRenderer.invoke(channels.getBackendState),
+  onBackendState: (listener) => {
+    const handler = (_event: IpcRendererEvent, state: BackendState) => listener(state);
+    ipcRenderer.on(channels.backendState, handler);
+    return () => ipcRenderer.off(channels.backendState, handler);
+  },
+  restartBackend: () => ipcRenderer.invoke(channels.restartBackend),
+  chooseDirectory: () => ipcRenderer.invoke(channels.chooseDirectory),
+  openLogs: () => ipcRenderer.invoke(channels.openLogs),
+};
+
+contextBridge.exposeInMainWorld('desktop', bridge);
