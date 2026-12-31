@@ -258,12 +258,13 @@ public class SettingsService {
                 node == null ? json.remove(path) : json.set(path, node));
     }
 
-    /** Acrescenta um item, ou remove o que tem a impressão digital dada. */
+    /** Acrescenta um item, ou remove o da impressão digital ou da posição dada. */
     Preview planListChange(
             ConfigTarget target,
             String key,
             String add,
             String removeFingerprint,
+            Integer removeAt,
             String baseHash) {
         var file = files.settings(target);
         ConfigFiles.requireSame(file, baseHash);
@@ -285,6 +286,13 @@ public class SettingsService {
                 throw dev.aiworkspace.workspace.SafeWriter.changedOutside();
             }
             after.remove(index);
+        }
+        if (removeAt != null) {
+            // A posição é a da tela; o hash do arquivo garante que nada mudou desde então.
+            if (removeAt < 0 || removeAt >= after.size()) {
+                throw dev.aiworkspace.workspace.SafeWriter.changedOutside();
+            }
+            after.remove(removeAt.intValue());
         }
         if (add != null) {
             var text = add.strip();

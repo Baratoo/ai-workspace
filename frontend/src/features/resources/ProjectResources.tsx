@@ -20,7 +20,9 @@ export function refOf(item: InventoryItem, projectId: string): ResourceRef | und
   const kind = ({ skills: 'SKILL', agents: 'AGENT', rules: 'RULE', commands: 'COMMAND' } as const)[
     match?.[1] ?? ''
   ];
-  if (!kind || !match?.[2]) return undefined;
+  // Pastas acima do projeto só são lidas: gravar nelas afetaria outros projetos.
+  const above = item.scope === 'PROJECT' && !item.file.startsWith('.claude/');
+  if (!kind || !match?.[2] || above) return undefined;
   return {
     kind,
     scope: item.scope,

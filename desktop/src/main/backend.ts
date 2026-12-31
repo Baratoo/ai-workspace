@@ -27,6 +27,8 @@ export interface BackendOptions {
   githubUrl?: string | undefined;
   log: Log;
   onState: (state: BackendState) => void;
+  /** Entregas ao backend que a interface precisa encontrar prontas. */
+  beforeReady?: () => Promise<unknown>;
   startTimeoutMs?: number;
   stopTimeoutMs?: number;
 }
@@ -97,8 +99,15 @@ export class Backend {
       if (!port || this.process !== child) return;
       clearTimeout(timeout);
       this.connection = { origin: `http://127.0.0.1:${port}`, token };
-      log('backend: pronto');
-      this.setState({ status: 'ready' });
+      const announce = () => {
+        if (this.process !== child) return;
+        log('backend: pronto');
+        this.setState({ status: 'ready' });
+      };
+      const { beforeReady = () => Promise.resolve() } = this.options;
+      beforeReady()
+        .catch((error: Error) => log(`backend: ${error.message}`))
+        .finally(announce);
     });
     createInterface({ input: child.stderr }).on('line', (line) => log(`backend stderr: ${line}`));
 

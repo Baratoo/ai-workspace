@@ -20,6 +20,9 @@ const sections: { kind: InventoryItem['kind']; title: string; rule: string }[] =
   { kind: 'COMMAND', title: 'Comandos', rule: 'Uma Skill de mesmo nome vence o comando.' },
   { kind: 'AGENT', title: 'Subagents', rule: 'O do projeto vence o pessoal.' },
   { kind: 'MCP', title: 'Servidores MCP', rule: 'Local vence projeto, que vence pessoal.' },
+  { kind: 'PLUGIN', title: 'Plugins', rule: 'Seguem a ordem dos ajustes.' },
+  { kind: 'OUTPUT_STYLE', title: 'Estilos de saída', rule: 'O do projeto vence o pessoal.' },
+  { kind: 'WORKFLOW', title: 'Workflows', rule: 'O do projeto vence o pessoal.' },
 ];
 
 export function InventoryView({ projectId }: { projectId: string }) {
@@ -111,9 +114,9 @@ function InventoryContent({
         );
       })}
       <p className="mt-6 max-w-[75ch] px-5 text-sm text-muted-foreground">
-        Esta análise não inclui plugins, Skills da sua conta claude.ai, opções de linha de comando,
-        Skills e subagents de pastas acima do projeto, nem políticas da organização enviadas pelo
-        servidor ou pelo registro do Windows.
+        Esta análise não inclui o conteúdo dos plugins, Skills da sua conta claude.ai, opções de
+        linha de comando, nem políticas da organização enviadas pelo servidor. Pastas acima do
+        projeto só entram se estiverem dentro de uma pasta que você autorizou.
       </p>
     </div>
   );

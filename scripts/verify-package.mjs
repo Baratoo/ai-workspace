@@ -200,6 +200,7 @@ try {
   ok('instalação silenciosa por usuário');
 
   const first = await launch('dados');
+  assert.equal(first.status.appVersion, version, 'o pacote tem um backend de outra versão');
   assert.match(first.status.javaVersion, /^25\./);
   ok(`API pronta em ${first.elapsed} ms: ${JSON.stringify(first.status)}`);
 

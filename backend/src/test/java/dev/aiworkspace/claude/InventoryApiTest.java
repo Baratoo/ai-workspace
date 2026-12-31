@@ -55,6 +55,82 @@ class InventoryApiTest extends BackendTest {
     }
 
     @Test
+    void includesRepositoryFoldersAboveTheProject() throws Exception {
+        var repository = Files.createDirectories(temp.toRealPath().resolve("base/repo"));
+        var inner = Files.createDirectories(repository.resolve("apps/web"));
+        Files.createDirectory(repository.resolve(".git"));
+        write(temp.resolve("base/.claude/skills/fora/SKILL.md"), "x");
+        write(repository.resolve(".claude/skills/raiz/SKILL.md"), "x");
+        write(repository.resolve(".claude/agents/a.md"), "---\nname: revisor\n---\n");
+        write(inner.resolve(".claude/agents/b.md"), "---\nname: revisor\n---\n");
+        var directory =
+                body(
+                        post(
+                                "/api/authorized-directories",
+                                Map.of("path", temp.toRealPath().resolve("base").toString())));
+        var added =
+                post(
+                        "/api/authorized-directories/"
+                                + directory.get("id").asString()
+                                + "/projects",
+                        Map.of("paths", List.of("repo/apps/web")));
+        assertThat(added.statusCode()).as(added.body()).isLessThan(300);
+        var inventory = inventory(body(added).get(0).get("id").asString());
+        assertThat(states(inventory, "SKILL")).containsExactly("raiz PROJECT ACTIVE");
+        assertThat(states(inventory, "AGENT"))
+                .containsExactly("revisor PROJECT ACTIVE", "revisor PROJECT OVERRIDDEN");
+    }
+
+    @Test
+    void readsPluginsStylesAndWorkflows() throws Exception {
+        allowPersonal();
+        write(
+                CLAUDE_HOME.resolve("plugins/installed_plugins.json"),
+                "{\"version\":2,\"plugins\":{\"a@m\":[{\"scope\":\"user\",\"version\":\"1.2\"}]}}");
+        write(CLAUDE_HOME.resolve("settings.json"), "{\"enabledPlugins\":{\"a@m\":true}}");
+        write(
+                project.resolve(".claude/settings.json"),
+                "{\"enabledPlugins\":{\"a@m\":false,\"b@m\":true}}");
+        write(project.resolve(".claude/output-styles/x.md"), "---\nname: Revisor\n---\n");
+        write(project.resolve(".claude/workflows/w.js"), "x");
+        write(CLAUDE_HOME.resolve("workflows/w.js"), "x");
+        var inventory = inventory(addProject(project));
+        assertThat(states(inventory, "PLUGIN"))
+                .containsExactly("a@m PROJECT ACTIVE", "a@m USER OVERRIDDEN", "b@m PROJECT ACTIVE");
+        assertThat(inventory.toString()).contains("versão 1.2", "não instalado nesta máquina");
+        assertThat(states(inventory, "OUTPUT_STYLE")).containsExactly("Revisor PROJECT ACTIVE");
+        assertThat(states(inventory, "WORKFLOW"))
+                .containsExactly("w PROJECT ACTIVE", "w USER OVERRIDDEN");
+    }
+
+    @Test
+    void registryPolicyComesBeforeFiles() throws Exception {
+        write(project.resolve(".claude/settings.json"), "{\"model\":\"sonnet\"}");
+        write(MANAGED.resolve("managed-settings.json"), "{\"model\":\"arquivo\"}");
+        var id = addProject(project);
+        try {
+            policy("{\"model\":\"opus\"}", "{\"model\":\"usuario\"}");
+            assertThat(states(inventory(id), "SETTING"))
+                    .containsExactly("model MANAGED ACTIVE", "model PROJECT OVERRIDDEN");
+            assertThat(inventory(id).toString()).contains("opus").doesNotContain("usuario");
+            Files.delete(MANAGED.resolve("managed-settings.json"));
+            policy(null, "{\"model\":\"usuario\"}");
+            assertThat(inventory(id).toString()).contains("usuario");
+            policy("{quebrado", null);
+            assertThat(inventory(id).get("problems").toString()).contains("HKLM");
+        } finally {
+            policy(null, null);
+        }
+    }
+
+    private void policy(String machine, String user) throws Exception {
+        var body = new java.util.HashMap<String, String>();
+        body.put("machine", machine);
+        body.put("user", user);
+        assertThat(send("PUT", "/api/registry-policy", body).statusCode()).isEqualTo(204);
+    }
+
+    @Test
     void neverExposesSecrets() throws Exception {
         write(
                 project.resolve(".claude/settings.json"),

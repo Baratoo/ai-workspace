@@ -58,6 +58,8 @@ export function fakeDesktop() {
       status: 'done',
       value: null,
     })),
+    runMcp: vi.fn<DesktopBridge['runMcp']>(async () => ({ status: 'cancelled' })),
+    findMissing: vi.fn<DesktopBridge['findMissing']>(async () => ({ variables: [], commands: [] })),
     getTheme: vi.fn<DesktopBridge['getTheme']>(async () => 'system'),
     setTheme: vi.fn<DesktopBridge['setTheme']>(async (theme) => theme),
     openLocalImport: vi.fn<DesktopBridge['openLocalImport']>(async () => ({ status: 'cancelled' })),

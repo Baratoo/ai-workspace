@@ -25,7 +25,10 @@ public record InventoryItem(
         SKILL,
         COMMAND,
         AGENT,
-        MCP
+        MCP,
+        PLUGIN,
+        OUTPUT_STYLE,
+        WORKFLOW
     }
 
     public enum Status {

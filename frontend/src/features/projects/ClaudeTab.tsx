@@ -1,4 +1,7 @@
 import { useNavigation, type ClaudeSection } from '@/app/navigation';
+import { HooksView } from '@/features/config/HooksView';
+import { McpView } from '@/features/config/McpView';
+import { SettingsView } from '@/features/config/SettingsView';
 import { InstructionsView } from '@/features/instructions/InstructionsView';
 import { ProjectResources } from '@/features/resources/ProjectResources';
 import { InventoryView } from '@/features/settings/InventoryView';
@@ -7,7 +10,12 @@ import { cn } from '@/lib/utils';
 const sections: { id: ClaudeSection; label: string }[] = [
   { id: 'summary', label: 'Resumo' },
   { id: 'instructions', label: 'Instruções' },
+  { id: 'RULE', label: 'Rules' },
   { id: 'SKILL', label: 'Skills' },
+  { id: 'AGENT', label: 'Subagents' },
+  { id: 'hooks', label: 'Hooks' },
+  { id: 'mcp', label: 'MCP' },
+  { id: 'settings', label: 'Ajustes e permissões' },
 ];
 
 /** Tudo que o Claude Code usa no projeto, um assunto por vez. */
@@ -39,7 +47,12 @@ export function ClaudeTab({ projectId }: { projectId: string }) {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'summary' && <InventoryView projectId={projectId} />}
           {section === 'instructions' && <InstructionsView projectId={projectId} />}
-          {section === 'SKILL' && <ProjectResources projectId={projectId} kind="SKILL" />}
+          {(section === 'SKILL' || section === 'AGENT' || section === 'RULE') && (
+            <ProjectResources key={section} projectId={projectId} kind={section} />
+          )}
+          {section === 'hooks' && <HooksView projectId={projectId} />}
+          {section === 'mcp' && <McpView projectId={projectId} />}
+          {section === 'settings' && <SettingsView projectId={projectId} />}
         </div>
       </div>
     </div>

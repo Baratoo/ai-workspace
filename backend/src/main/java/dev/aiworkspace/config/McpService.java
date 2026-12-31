@@ -177,9 +177,10 @@ class McpService {
      * O que o processo principal vai executar, depois da confirmação nativa.
      *
      * @param arguments entregues em lista ao executável, sem shell
+     * @param url quando o teste é só um pedido HTTP, sem credenciais e sem o comando
      * @param directory o escopo local pertence à pasta em que o comando roda
      */
-    record Command(List<String> arguments, String directory, String summary) {}
+    record Command(List<String> arguments, String directory, String summary, String url) {}
 
     Command add(String projectId, Scope scope, String name, Map<String, Object> fields) {
         var node = McpServers.merge(null, fields);
@@ -204,6 +205,21 @@ class McpService {
     /** Conecta de verdade: o Claude Code inicia o programa ou acessa o endereço. */
     Command check(String projectId, Scope scope, String name) {
         requireListed(projectId, scope, name);
+        if (scope == Scope.PROJECT) {
+            var server = find(files.mcp(projectId).require(), name);
+            McpServers.requireValid(name, server);
+            var url = server.path("url").asString("");
+            if (!McpServers.type(server).equals("stdio") && !McpServers.type(server).equals("ws")) {
+                if (url.contains("${")) {
+                    throw ApiException.rejected(
+                            "HAS_VARIABLES",
+                            "O endereço usa variáveis de ambiente. Confira com claude mcp get "
+                                    + name
+                                    + ".");
+                }
+                return new Command(List.of(), projects.root(projectId).toString(), name, url);
+            }
+        }
         return command(projectId, scope, List.of("mcp", "get", name));
     }
 
@@ -211,7 +227,8 @@ class McpService {
         return new Command(
                 arguments,
                 projects.root(projectId).toString(),
-                "claude " + String.join(" ", arguments));
+                "claude " + String.join(" ", arguments),
+                null);
     }
 
     private void requireListed(String projectId, Scope scope, String name) {

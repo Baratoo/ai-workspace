@@ -97,6 +97,34 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await audit()).toEqual([]);
     await page.getByRole('button', { name: 'Cancelar' }).click();
 
+    writeFileSync(
+      join(project, '.mcp.json'),
+      JSON.stringify({
+        mcpServers: { banco: { command: 'nao-existe', args: ['--porta', '1'], env: { S: 'x' } } },
+      }),
+    );
+    await openSection(page, 'Hooks');
+    await expect(page.getByText('node aviso.mjs')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('hooks');
+    await page.getByRole('button', { name: 'Editar' }).click();
+    expect(await audit()).toEqual([]);
+    await capture('hook');
+    await openSection(page, 'MCP');
+    await expect(page.getByText(/nao-existe não foi encontrado/)).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('mcp');
+    await page.getByRole('button', { name: 'Adicionar servidor' }).click();
+    expect(await audit()).toEqual([]);
+    await capture('mcp-novo');
+    await openSection(page, 'Ajustes e permissões');
+    await expect(page.getByText('Bash(pnpm lint)')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('permissoes');
+    await page.getByRole('button', { name: 'Novo ajuste' }).click();
+    await page.getByLabel('Chave').fill('cleanupPeriodDays');
+    expect(await audit()).toEqual([]);
+
     await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();
     await page.mouse.move(0, 0);

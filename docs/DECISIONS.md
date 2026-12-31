@@ -44,3 +44,9 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 à 30, do MVP; da 31
 | 38 | Diferenças calculadas na interface a partir das duas versões do arquivo | Um só componente de comparação e nenhum `git diff` com texto, que poderia acionar programas | Mostrar a saída de `git diff -p` |
 | 39 | Histórico local sem vigiar o disco: compara quando a tela é aberta | Sem processo em segundo plano; a data é a da percepção, e a tela diz | Observador de arquivos |
 | 40 | Mudança feita pelo aplicativo não gera registro local | Ela já é uma operação; sem duplicidade | Mostrar as duas |
+| 41 | MCP pessoal e local só pelo `claude mcp` | `~/.claude.json` tem dados da conta e é gravado pelo Claude Code; editar por fora arrisca perder informações | Editar o arquivo |
+| 42 | Só o executável `claude.exe`, nunca o `claude.cmd` | O `.cmd` exige shell, que interpretaria os argumentos. Sem o executável, a tela mostra o comando para copiar | Rodar com shell |
+| 43 | Conflito de permissão só quando é certo: regra idêntica ou ferramenta inteira | Prever se um comando seria permitido tem exceções demais | Simular a decisão |
+| 44 | Credencial nova em hook ou MCP é recusada; a que já existe é mantida e apontada | Não piora o arquivo e não quebra o que funciona | Aceitar com aviso |
+| 45 | Política do registro lida com `reg.exe` no processo principal | O Java não lê o registro; evita dependência nativa | JNA |
+| 46 | Recursos de pastas acima do projeto são só leitura | Gravar neles afetaria outros projetos | Permitir a edição |

@@ -2,7 +2,8 @@ import { createContext, use, useCallback, useMemo, useState, type ReactNode } fr
 import type { ResourceKind, ResourceRef } from '@/lib/desktop';
 
 export type ProjectTab = 'overview' | 'claude' | 'git' | 'history' | 'files';
-export type ClaudeSection = 'summary' | 'instructions' | 'SKILL';
+export type ClaudeSection =
+  'summary' | 'instructions' | 'RULE' | 'SKILL' | 'AGENT' | 'hooks' | 'mcp' | 'settings';
 
 /** Onde o usuário está. Cada tela lê daqui, e assim "voltar" funciona em todo o aplicativo. */
 export type Route =

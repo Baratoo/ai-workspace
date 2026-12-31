@@ -62,6 +62,21 @@ export function LibraryView() {
         }
       >
         <div className="space-y-1.5 border-b px-3 py-2.5">
+          <Select
+            aria-label="Tipo de recurso"
+            value={kind}
+            onChange={(event) => {
+              setLabel('');
+              setImporting(undefined);
+              go({ view: 'library', kind: event.target.value as ResourceKind });
+            }}
+          >
+            {(['SKILL', 'AGENT', 'RULE'] as const).map((option) => (
+              <option key={option} value={option}>
+                {kinds[option].plural}
+              </option>
+            ))}
+          </Select>
           <input
             type="search"
             aria-label={`Filtrar ${info.plural}`}

@@ -47,8 +47,22 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Escalada pelo Electron | `contextIsolation`, `sandbox`, sem Node na página, navegação, janelas e permissões negadas, IPC com origem validada, fuses | `security.spec.ts`; os fuses são aplicados no empacotamento |
 | Variáveis de ambiente alteram o backend | Só seis variáveis são herdadas; configuração lida apenas do JAR | Revisão de código |
 
+## Hooks, ajustes e MCP
+
+- **Hooks nunca são executados** pelo aplicativo. A revisão avisa que vão rodar sozinhos no Claude Code e aponta padrões perigosos.
+- Valores de cabeçalhos e de `env` não chegam à interface. O marcador `•••` que volta mantém o valor do disco e nunca é gravado.
+- Credencial nova é recusada: só `${VARIAVEL}`. Ao copiar um servidor, valores escritos no arquivo viram variáveis; se a credencial estiver em argumento ou endereço, a cópia é recusada.
+- Mudança que amplia permissões (regra de permitir, regra de negar removida, modo mais permissivo, sandbox desligado, ferramentas de Skill, modo de subagent) exige aceite próprio.
+- `claude mcp` roda sem shell, com argumentos em lista montados pelo backend, depois de um diálogo nativo que mostra o comando. A rota que os monta não está ao alcance da interface.
+- Da saída de `claude mcp get` só passam as linhas de situação: o resto repete variáveis e cabeçalhos.
+- O teste HTTP não envia credenciais e não segue redirecionamentos.
+- A interface pode perguntar se uma variável existe, nunca o valor.
+
 ## Limites conhecidos
 
+- A lista de comandos perigosos reconhece padrões conhecidos. Não apontar nada não significa que o hook é seguro.
+- Testar um servidor MCP pessoal ou local inicia o programa dele, com as suas credenciais.
+- A política do registro é lida quando o serviço local inicia; texto com acento pode aparecer trocado.
 - Uma versão futura do Git pode criar outra forma de executar programas pela configuração. As proteções conhecidas são as listadas acima.
 - **A inspeção de Skills não prova que uma Skill é segura.** Instruções em texto comum também podem levar o Claude a agir mal. Leia os arquivos.
 - Em redes que trocam os certificados HTTPS, a importação pode falhar: o Java embutido usa a própria lista de autoridades.

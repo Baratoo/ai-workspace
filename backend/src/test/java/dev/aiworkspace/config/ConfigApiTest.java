@@ -206,6 +206,20 @@ class ConfigApiTest extends BackendTest {
     }
 
     @Test
+    void removesListItemByPosition() throws Exception {
+        var body = new HashMap<String, Object>();
+        body.put("target", target("PROJECT", id));
+        body.put("key", "permissions.allow");
+        body.put("removeAt", 0);
+        body.put("baseHash", hash("settings"));
+        apply(post("/api/config/settings/list", body));
+        assertThat(settings().at("/permissions/allow").toString()).isEqualTo("[\"Read(src/**)\"]");
+        body.put("removeAt", 9);
+        body.put("baseHash", hash("settings"));
+        assertThat(post("/api/config/settings/list", body).statusCode()).isEqualTo(409);
+    }
+
+    @Test
     void changesOnlyTheKeyAndRestores() throws Exception {
         var operation = apply(set("cleanupPeriodDays", 10));
         assertThat(settings().get("cleanupPeriodDays").asInt()).isEqualTo(10);

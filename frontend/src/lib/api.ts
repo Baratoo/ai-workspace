@@ -145,7 +145,18 @@ export interface Candidate {
 }
 
 export interface InventoryItem {
-  kind: 'INSTRUCTIONS' | 'RULE' | 'SETTING' | 'HOOK' | 'SKILL' | 'COMMAND' | 'AGENT' | 'MCP';
+  kind:
+    | 'INSTRUCTIONS'
+    | 'RULE'
+    | 'SETTING'
+    | 'HOOK'
+    | 'SKILL'
+    | 'COMMAND'
+    | 'AGENT'
+    | 'MCP'
+    | 'PLUGIN'
+    | 'OUTPUT_STYLE'
+    | 'WORKFLOW';
   name: string;
   scope: Scope;
   file: string;
@@ -295,6 +306,88 @@ export interface Target {
   projectId: string | null;
 }
 
+/** Um settings.json: do projeto, local ou pessoal. */
+export interface ConfigFile {
+  target: Target;
+  label: string;
+  exists: boolean;
+  hash: string | null;
+  problem: string | null;
+}
+
+export type Fields = Record<string, unknown>;
+
+export interface HookRef {
+  target: Target;
+  event: string;
+  group: number;
+  index: number;
+  fingerprint: string;
+}
+
+export interface Hook {
+  ref: HookRef;
+  matcher: string;
+  fields: Fields;
+  hidden: boolean;
+  risks: string[];
+  /** Arquivos que têm o mesmo hook. */
+  conflicts: string[];
+}
+
+export interface Hooks {
+  hooks: Hook[];
+  files: ConfigFile[];
+  managed: InventoryItem[];
+  events: string[];
+}
+
+export interface PermissionRule {
+  scope: Scope;
+  list: 'deny' | 'ask' | 'allow';
+  text: string;
+  fingerprint: string;
+  shadowedBy: string | null;
+}
+
+/** Uma por vez. `removeAt` é a posição mostrada na tela. */
+export type ListChange = { add: string } | { remove: string } | { removeAt: number };
+
+export interface SettingKey {
+  name: string;
+  scopes: Scope[];
+  type: 'BOOLEAN' | 'NUMBER' | 'STRING' | 'ENUM' | 'LIST' | 'JSON';
+  options: string[];
+}
+
+export interface Settings {
+  files: ConfigFile[];
+  items: InventoryItem[];
+  permissions: PermissionRule[];
+  keys: SettingKey[];
+}
+
+export interface McpServer {
+  name: string;
+  type: string;
+  command: string;
+  args: string[];
+  url: string;
+  env: Record<string, string>;
+  headers: Record<string, string>;
+  extra: string[];
+  variables: string[];
+  literals: string[];
+  problems: string[];
+}
+
+export interface Mcp {
+  hash: string | null;
+  problem: string | null;
+  servers: McpServer[];
+  items: InventoryItem[];
+}
+
 /** Erro da API com o código estável que a interface pode tratar. */
 export class ApiError extends Error {
   constructor(
@@ -356,6 +449,9 @@ const refOf = ({ kind, scope, projectId, path }: ResourceRef): ResourceRef => ({
 });
 const plan = (action: string, body: object) =>
   send<ChangePreview>('POST', `${RESOURCES}/${action}`, body);
+
+const configure = (action: string, body: object) =>
+  send<ChangePreview>('POST', `/api/config/${action}`, body);
 
 export const api = {
   systemStatus: () => get<SystemStatus>('/api/system/status'),
@@ -453,6 +549,39 @@ export const api = {
   restoreSkill: async (projectId: string, id: string) => {
     await request(`${PROJECTS}/${projectId}/skills/removed/${id}`, 'POST');
   },
+  hooks: (projectId: string) => get<Hooks>(`/api/config/hooks${query({ projectId })}`),
+  planSaveHook: (body: {
+    current: HookRef | null;
+    target: Target;
+    event: string;
+    matcher: string;
+    fields: Fields;
+    baseHash: string | null;
+  }) => configure('hooks/save', body),
+  planRemoveHook: (ref: HookRef) => configure('hooks/remove', { ref }),
+  planCopyHook: (ref: HookRef, target: Target) => configure('hooks/copy', { ref, target }),
+  settings: (projectId: string) => get<Settings>(`/api/config/settings${query({ projectId })}`),
+  /** Sem `value`, remove a chave. */
+  planSetting: (file: ConfigFile, key: string, value: unknown) =>
+    configure('settings/save', { target: file.target, key, value, baseHash: file.hash }),
+  planListChange: (file: ConfigFile, key: string, change: ListChange) =>
+    configure('settings/list', { target: file.target, key, ...change, baseHash: file.hash }),
+  settingsVersions: ({ scope, projectId }: Target) =>
+    get<ResourceVersion[]>(`/api/config/settings/versions${query({ scope, projectId })}`),
+  planRestoreSettings: (target: Target, operationId: string) =>
+    configure('settings/restore', { target, operationId }),
+  mcp: (projectId: string) => get<Mcp>(`/api/config/mcp${query({ projectId })}`),
+  planSaveServer: (body: {
+    projectId: string;
+    current: string | null;
+    name: string;
+    fields: Fields;
+    baseHash: string | null;
+  }) => configure('mcp/save', body),
+  planRemoveServer: (projectId: string, name: string) =>
+    configure('mcp/remove', { projectId, name }),
+  planCopyServer: (projectId: string, name: string, targetId: string, replace: boolean) =>
+    configure('mcp/copy', { projectId, name, targetId, replace }),
   personalConfig: () =>
     get<{ allowed: boolean; writable: boolean; path: string }>('/api/personal-config'),
   revokePersonalConfig: (write = false) => remove(`/api/personal-config${write ? '/write' : ''}`),

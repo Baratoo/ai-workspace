@@ -134,6 +134,7 @@ test('a página não acessa rede, disco, Node nem abre janelas', async ({ runnin
       'addProject',
       'allowPersonalConfig',
       'exportResource',
+      'findMissing',
       'getBackendState',
       'getPrograms',
       'getTheme',
@@ -143,6 +144,7 @@ test('a página não acessa rede, disco, Node nem abre janelas', async ({ runnin
       'openLogs',
       'openProject',
       'restartBackend',
+      'runMcp',
       'setTheme',
     ],
   });

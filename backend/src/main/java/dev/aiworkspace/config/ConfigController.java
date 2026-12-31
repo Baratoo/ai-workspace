@@ -53,6 +53,7 @@ class ConfigController {
             @NotBlank String key,
             String add,
             String remove,
+            Integer removeAt,
             String baseHash) {}
 
     record Restore(@NotNull ConfigTarget target, @NotBlank String operationId) {}
@@ -118,6 +119,7 @@ class ConfigController {
                 request.key(),
                 request.add(),
                 request.remove(),
+                request.removeAt(),
                 request.baseHash());
     }
 
