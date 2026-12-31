@@ -20,10 +20,10 @@ Em execução: [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md), uma branch e um PR por 
 
 | Verificação | Resultado |
 |---|---|
-| `pnpm test:backend` | 258 testes |
-| `pnpm test` | 109 testes |
-| `pnpm test:e2e` | 21 testes no Electron real, com axe nos dois temas |
-| `pnpm verify:package` | Aprovado, com atualização da 0.2.0 para a 0.3.0 |
+| `pnpm test:backend` | 269 testes |
+| `pnpm test` | 115 testes |
+| `pnpm test:e2e` | 22 testes no Electron real, com axe nos dois temas |
+| `pnpm verify:package` | Aprovado, com atualização da 0.3.0 para a 0.4.0 |
 | `pnpm audit` | Sem vulnerabilidades, inclusive no empacotador |
 
 ## Não verificado
