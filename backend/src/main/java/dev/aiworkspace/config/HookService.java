@@ -340,7 +340,7 @@ class HookService {
     }
 
     /** Junta ao grupo de mesmo filtro, para não multiplicar grupos iguais. */
-    private static JsonText add(JsonText json, String event, String matcher, ObjectNode handler) {
+    static JsonText add(JsonText json, String event, String matcher, ObjectNode handler) {
         var groups = arrayAt(json, event);
         for (var group : groups) {
             if (group.path("matcher").asString("").equals(matcher)
@@ -417,7 +417,7 @@ class HookService {
         handler.set("headers", result);
     }
 
-    private static void requireValid(String event, ObjectNode handler) {
+    static void requireValid(String event, ObjectNode handler) {
         if (!EVENTS.contains(event)) {
             throw ApiException.rejected("INVALID_HOOK", "Este evento não está na documentação.");
         }
@@ -485,7 +485,12 @@ class HookService {
         return JSON.treeToValue(value, Object.class);
     }
 
-    private static String action(JsonNode handler) {
+    /** Tem algo que a tela mostraria oculto. */
+    static boolean hasHidden(JsonNode handler) {
+        return !JSON.valueToTree(shown(handler)).equals(handler);
+    }
+
+    static String action(JsonNode handler) {
         var parts = new ArrayList<String>();
         for (var field : List.of("command", "url", "prompt")) {
             parts.add(handler.path(field).asString(""));
@@ -494,7 +499,7 @@ class HookService {
         return String.join(" ", parts).strip();
     }
 
-    private static String print(JsonNode handler) {
+    static String print(JsonNode handler) {
         return Hashes.sha256(JSON.writeValueAsString(handler).getBytes(StandardCharsets.UTF_8));
     }
 }

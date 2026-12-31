@@ -171,6 +171,8 @@ async function run(): Promise<void> {
   );
   handle(channels.openLocalImport, (kind) => openLocalImport(mainWindow()!, backend, kind));
   handle(channels.exportResource, (resource) => exportResource(mainWindow()!, backend, resource));
+  handle(channels.exportTemplate, (id, name) => exportTemplate(mainWindow()!, backend, id, name));
+  handle(channels.importTemplate, () => importTemplate(mainWindow()!, backend));
   handle(channels.runMcp, (request) => runMcp(mainWindow()!, backend, request));
   handle(channels.findMissing, (variables, commands) =>
     missingFrom(process.env, texts(variables), texts(commands)),
@@ -285,6 +287,9 @@ async function openLocalImport(
   return post<OpenedImport>(backend, '/api/imports/local', { kind, path: filePaths[0] });
 }
 
+/** Só para sugerir no diálogo. */
+const fileName = (text: string) => text.replace(/[<>:"/|?*\\]/g, '').slice(0, 80);
+
 async function exportResource(
   window: BrowserWindow,
   backend: Backend,
@@ -292,10 +297,11 @@ async function exportResource(
 ): Promise<Choice<null>> {
   // Só para sugerir o nome; quem valida o endereço é o backend.
   const { kind, path } = (resource ?? {}) as Partial<ResourceRef>;
-  const name = String(path ?? 'recurso')
-    .split('/')
-    .at(-1)!
-    .replace(/[<>:"|?*\\]/g, '');
+  const name = fileName(
+    String(path ?? 'recurso')
+      .split('/')
+      .at(-1)!,
+  );
   const { canceled, filePath } = await dialog.showSaveDialog(window, {
     title: 'Exportar',
     defaultPath: kind === 'SKILL' ? `${name}.zip` : name,
@@ -307,6 +313,40 @@ async function exportResource(
   });
   if (canceled || !filePath) return { status: 'cancelled' };
   return post<null>(backend, '/api/resources/export', { ref: resource, destination: filePath });
+}
+
+const templateFilter = [{ name: 'Template do AI Workspace', extensions: ['json'] }];
+
+async function exportTemplate(
+  window: BrowserWindow,
+  backend: Backend,
+  id: unknown,
+  name: unknown,
+): Promise<Choice<null>> {
+  if (typeof id !== 'string' || !new RegExp(`^${UUID}$`).test(id)) {
+    return { status: 'rejected', message: 'Template não encontrado.' };
+  }
+  const { canceled, filePath } = await dialog.showSaveDialog(window, {
+    title: 'Exportar template',
+    defaultPath: `${fileName(String(name ?? 'template'))}.json`,
+    filters: templateFilter,
+  });
+  if (canceled || !filePath) return { status: 'cancelled' };
+  return post<null>(backend, `/api/templates/${id}/export`, { destination: filePath });
+}
+
+async function importTemplate(
+  window: BrowserWindow,
+  backend: Backend,
+): Promise<Choice<{ id: string }>> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    title: 'Importar template',
+    buttonLabel: 'Importar',
+    properties: ['openFile'],
+    filters: templateFilter,
+  });
+  if (canceled || !filePaths[0]) return { status: 'cancelled' };
+  return post<{ id: string }>(backend, '/api/templates/import', { path: filePaths[0] });
 }
 
 const texts = (value: unknown): string[] =>

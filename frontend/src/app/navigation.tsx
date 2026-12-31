@@ -3,7 +3,15 @@ import type { ResourceKind, ResourceRef } from '@/lib/desktop';
 
 export type ProjectTab = 'overview' | 'claude' | 'git' | 'history' | 'files';
 export type ClaudeSection =
-  'summary' | 'instructions' | 'RULE' | 'SKILL' | 'AGENT' | 'hooks' | 'mcp' | 'settings';
+  | 'summary'
+  | 'instructions'
+  | 'RULE'
+  | 'SKILL'
+  | 'AGENT'
+  | 'hooks'
+  | 'mcp'
+  | 'settings'
+  | 'compare';
 
 /** Onde o usuário está. Cada tela lê daqui, e assim "voltar" funciona em todo o aplicativo. */
 export type Route =
@@ -15,7 +23,13 @@ export type Route =
       resource?: ResourceRef;
       commit?: string;
     }
-  | { view: 'library'; kind?: ResourceKind; name?: string; panel?: 'sources' }
+  | {
+      view: 'library';
+      kind?: ResourceKind;
+      name?: string;
+      panel?: 'sources' | 'templates';
+      template?: string;
+    }
   | { view: 'timeline' }
   | { view: 'directories' }
   | { view: 'settings' };

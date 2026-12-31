@@ -68,7 +68,7 @@ export function ChangeReview({
           Entendo que esta mudança permite ao Claude fazer mais coisas sem perguntar.
         </label>
       )}
-      <div className="overflow-y-auto pb-6">
+      <div role="region" aria-label="Diferenças" tabIndex={0} className="overflow-y-auto pb-6">
         {preview.files.map((file) => (
           <section key={file.path} aria-label={file.path} className="border-b">
             <h4 className="flex gap-3 px-5 pt-3">

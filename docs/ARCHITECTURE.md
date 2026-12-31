@@ -76,6 +76,19 @@ Cada módulo monta um `Draft` com o conteúdo de antes e de depois; `ChangeServi
 
 `userData/data-key` tem a chave, cifrada pelo Windows. Sem ela o serviço não abre.
 
+## Templates
+
+O ambiente de um projeto é lido como uma lista de peças (`EnvironmentItem`): tipo, chave e conteúdo. A mesma chave em dois lugares é "a mesma coisa", e assim aplicar um template e comparar projetos usam o mesmo código, em `EnvironmentService`.
+
+| Peça | Chave | Conteúdo |
+|---|---|---|
+| Instruções, rule, Skill, subagent | Caminho | Arquivos de texto |
+| Hook | Evento, filtro e impressão digital | Manipulador |
+| Permissão | Lista e regra | A regra |
+| Ajuste, servidor MCP | Nome | Trecho do JSON |
+
+O template é guardado e exportado no mesmo formato: `{ "format": "ai-workspace-template", "version": 1, "name", "description", "items" }`.
+
 ## Git e linha do tempo
 
 `GitReader` faz as consultas ao histórico; `GitService` monta as telas. A linha do tempo une três fontes, sem copiar uma na outra:

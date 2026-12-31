@@ -115,6 +115,13 @@ public class ResourceReader {
                 unreadable ? null : document.text(), Hashes.sha256(content), document.problem());
     }
 
+    /** Nomes dos recursos de um projeto, na ordem da pasta. */
+    public List<ResourceRef> list(String projectId, ResourceKind kind) {
+        var result = new ArrayList<Summary>();
+        addAll(result, kind, Scope.PROJECT, projects.get(projectId));
+        return result.stream().map(Summary::ref).toList();
+    }
+
     /** Todos os recursos do tipo nos projetos cadastrados e, com permissão, no escopo pessoal. */
     List<Summary> findAll(ResourceKind kind) {
         var result = new ArrayList<Summary>();

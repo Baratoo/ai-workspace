@@ -7,6 +7,7 @@ import { ListColumn } from '@/components/ui/list-column';
 import { kinds } from '@/features/resources/kinds';
 import { ResourceDetails } from '@/features/resources/ResourceDetails';
 import { ResourceImport } from '@/features/resources/ResourceImport';
+import { TemplatesView } from '@/features/templates/TemplatesView';
 import { api, type ResourceItem } from '@/lib/api';
 import type { ResourceKind } from '@/lib/desktop';
 import { useLoad } from '@/lib/use-load';
@@ -20,7 +21,49 @@ interface Group {
   labels: string[];
 }
 
+const TEMPLATES = 'TEMPLATE';
+
 export function LibraryView() {
+  const { route } = useNavigation();
+  return route.view === 'library' && route.panel === 'templates' ? (
+    <TemplatesView picker={<KindPicker value={TEMPLATES} />} />
+  ) : (
+    <ResourceLibrary />
+  );
+}
+
+function KindPicker({
+  value,
+  onChange,
+}: {
+  value: ResourceKind | typeof TEMPLATES;
+  onChange?: () => void;
+}) {
+  const { go } = useNavigation();
+  return (
+    <Select
+      aria-label="Tipo de recurso"
+      value={value}
+      onChange={({ target }) => {
+        onChange?.();
+        go(
+          target.value === TEMPLATES
+            ? { view: 'library', panel: 'templates' }
+            : { view: 'library', kind: target.value as ResourceKind },
+        );
+      }}
+    >
+      {(['SKILL', 'AGENT', 'RULE'] as const).map((option) => (
+        <option key={option} value={option}>
+          {kinds[option].plural}
+        </option>
+      ))}
+      <option value={TEMPLATES}>Templates</option>
+    </Select>
+  );
+}
+
+function ResourceLibrary() {
   const { route, go } = useNavigation();
   const library = route.view === 'library' ? route : { view: 'library' as const };
   const kind: ResourceKind = library.kind ?? 'SKILL';
@@ -62,21 +105,13 @@ export function LibraryView() {
         }
       >
         <div className="space-y-1.5 border-b px-3 py-2.5">
-          <Select
-            aria-label="Tipo de recurso"
+          <KindPicker
             value={kind}
-            onChange={(event) => {
+            onChange={() => {
               setLabel('');
               setImporting(undefined);
-              go({ view: 'library', kind: event.target.value as ResourceKind });
             }}
-          >
-            {(['SKILL', 'AGENT', 'RULE'] as const).map((option) => (
-              <option key={option} value={option}>
-                {kinds[option].plural}
-              </option>
-            ))}
-          </Select>
+          />
           <input
             type="search"
             aria-label={`Filtrar ${info.plural}`}

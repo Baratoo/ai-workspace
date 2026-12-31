@@ -149,6 +149,80 @@ public class ResourceService {
                 Draft.of(type, target.projectId(), title, result).warn(warnings).with(meta));
     }
 
+    /**
+     * Mudanças para o recurso ficar com estes arquivos, sem planejar: quem leva vários de uma vez
+     * junta tudo em uma operação.
+     */
+    public List<FileChange> changesTo(ResourceRef target, List<ResourceFile> files) {
+        requireInstallable(target, files);
+        requireEditable(target);
+        var before = new HashMap<String, byte[]>();
+        if (reader.exists(target)) {
+            var existing = reader.read(target);
+            requireComplete(existing);
+            existing.files().forEach(file -> before.put(file.path(), file.content()));
+        }
+        var result = new ArrayList<FileChange>();
+        for (var file : files) {
+            result.add(change(target, file.path(), before.remove(file.path()), file.content()));
+        }
+        before.forEach((path, content) -> result.add(change(target, path, content, null)));
+        return result;
+    }
+
+    /** Só confere os arquivos; serve também ao que ainda não tem destino. */
+    public static void requireInstallable(ResourceRef target, List<ResourceFile> files) {
+        SafePaths.requireSafe(files.stream().map(ResourceFile::path).toList());
+        SafePaths.requireSafe(List.of(target.path()));
+        if (target.kind() == ResourceKind.SKILL) {
+            SafePaths.requireValidName(target.path());
+        } else if (files.size() != 1 || !target.path().endsWith(".md")) {
+            throw ApiException.rejected("INVALID_ITEM", "O recurso precisa ser um arquivo .md.");
+        }
+        requireHeader(
+                target,
+                files.stream()
+                        .filter(file -> file.path().equals(target.entry()))
+                        .findFirst()
+                        .orElseThrow(() ->
+                                ApiException.rejected(
+                                        "INVALID_ITEM", "Falta o arquivo " + target.entry() + "."))
+                        .text());
+        ResourceInspector.inspect(files, target.entry()).stream()
+                .filter(finding -> finding.level() == ResourceInspector.Level.BLOCKING)
+                .findFirst()
+                .ifPresent(finding -> {
+                    throw ApiException.rejected("BLOCKED", finding.title() + ".");
+                });
+    }
+
+    /** Pontos de atenção do recurso, em uma linha cada. */
+    public static List<String> attention(ResourceRef ref, List<ResourceFile> files) {
+        return ResourceInspector.inspect(files, ref.entry()).stream()
+                .filter(finding -> finding.level() == ResourceInspector.Level.ATTENTION)
+                .map(finding ->
+                        ref.displayName()
+                                + ": "
+                                + finding.title()
+                                + (finding.items().isEmpty()
+                                        ? ""
+                                        : " (" + String.join(", ", finding.items()) + ")"))
+                .toList();
+    }
+
+    public boolean widens(ResourceRef target, List<ResourceFile> files) {
+        var before = reader.exists(target) ? text(target, reader.read(target).files()) : "";
+        return widens(target, target.entry(), before, text(target, files));
+    }
+
+    private static String text(ResourceRef ref, List<ResourceFile> files) {
+        return files.stream()
+                .filter(file -> file.path().equals(ref.entry()))
+                .map(ResourceFile::text)
+                .findFirst()
+                .orElse("");
+    }
+
     public Preview planRemove(ResourceRef ref) {
         requireWritable(ref);
         var contents = reader.read(ref);

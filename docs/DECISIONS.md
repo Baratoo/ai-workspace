@@ -50,3 +50,7 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 à 30, do MVP; da 31
 | 44 | Credencial nova em hook ou MCP é recusada; a que já existe é mantida e apontada | Não piora o arquivo e não quebra o que funciona | Aceitar com aviso |
 | 45 | Política do registro lida com `reg.exe` no processo principal | O Java não lê o registro; evita dependência nativa | JNA |
 | 46 | Recursos de pastas acima do projeto são só leitura | Gravar neles afetaria outros projetos | Permitir a edição |
+| 47 | Template em um JSON único, lido por pessoas | Dá para conferir antes de compartilhar e não traz o risco de caminhos de um ZIP | ZIP |
+| 48 | Hooks e permissões são levados um a um | Somam ao que o destino tem, sem trocar listas inteiras | Copiar o `settings.json` |
+| 49 | Em conflito, manter o que existe; o backend recusa substituir sem pedido explícito | O usuário não perde nada por distração, nem se o projeto mudar entre a tela e a confirmação | Substituir por padrão |
+| 50 | Só textos em templates | Quem recebe precisa conseguir ler tudo | Binários em Base64 |

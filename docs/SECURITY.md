@@ -58,8 +58,18 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 - O teste HTTP não envia credenciais e não segue redirecionamentos.
 - A interface pode perguntar se uma variável existe, nunca o valor.
 
+## Templates
+
+- Entram só arquivos do escopo do projeto. Os locais e os pessoais ficam de fora.
+- Valores de `env` dos ajustes nunca entram. Em servidores MCP, valores escritos no arquivo viram `${VARIAVEL}`.
+- Texto que parece ter credencial bloqueia o item e mostra o arquivo e a linha, na criação, na importação e na exportação.
+- O arquivo importado é dado de terceiro: até 4 MB, JSON sem chaves repetidas, e cada item passa pelas mesmas regras de caminho, cabeçalho, hook, permissão, chave e servidor. Um item inválido recusa o arquivo inteiro.
+- Importar só guarda o template. Aplicar mostra as diferenças, os comandos que passam a rodar e exige aceite próprio se ampliar permissões.
+- As rotas de importar e exportar não estão ao alcance da interface: o caminho vem do diálogo nativo.
+
 ## Limites conhecidos
 
+- **A busca por credenciais em templates é heurística.** Confira o arquivo exportado antes de compartilhar.
 - A lista de comandos perigosos reconhece padrões conhecidos. Não apontar nada não significa que o hook é seguro.
 - Testar um servidor MCP pessoal ou local inicia o programa dele, com as suas credenciais.
 - A política do registro é lida quando o serviço local inicia; texto com acento pode aparecer trocado.
@@ -72,7 +82,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 - **Programas maliciosos com o mesmo usuário do Windows** já podem ler os mesmos arquivos e a memória do aplicativo. O token não protege contra isso.
 - Entre validar um caminho e usá-lo há uma janela mínima. Explorá-la exige já poder alterar a pasta.
 - O instalador não é assinado.
-- O banco e os logs não são criptografados. Contêm caminhos de pastas, nunca conteúdo ou segredos.
+- O banco e os logs não são criptografados. Contêm caminhos de pastas e o conteúdo dos templates, que passa pela busca de credenciais.
 
 ## Regras para o que vem
 

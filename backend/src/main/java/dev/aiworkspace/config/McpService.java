@@ -162,7 +162,7 @@ class McpService {
                         .warn(warnings));
     }
 
-    private static String commandLine(JsonNode server) {
+    static String commandLine(JsonNode server) {
         return server.path("command").asString("")
                 + " "
                 + String.join(
