@@ -88,6 +88,9 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 - Skills e subagents são lidos das pastas acima até a raiz do repositório; em subagents, vale o mais próximo.
 - Prova com o Claude Code 2.1.358, em configuração isolada e sem conta: Skill, subagent, hook e servidor MCP nos formatos que o aplicativo grava foram reconhecidos ao iniciar uma sessão; `add-json` e `remove` funcionaram pelo aplicativo.
 
+- Cabeçalho de Skills: o executável do Claude Code 2.1.358 usa `^---\s*\n([\s\S]*?)---\s*\n?`, que aceita espaços depois dos traços. Observado no programa, não documentado.
+- Ajustes que limitam ou ampliam: `sandbox.allowUnsandboxedCommands` vale `true` quando ausente; sem `allowedHttpHookUrls` e `httpHookAllowedEnvVars`, tudo é aceito. <https://code.claude.com/docs/en/settings-reference>
+
 ## GitHub App (confirmado em 31/12/2026)
 
 - Login por código: `POST /login/device/code` e, no intervalo pedido, `POST /login/oauth/access_token`. `slow_down` soma 5 segundos ao intervalo. <https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app>

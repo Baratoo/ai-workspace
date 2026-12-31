@@ -32,8 +32,9 @@ Um lugar local para ver, editar com segurança e reaproveitar o ambiente do Clau
 
 | Área | Situação |
 |---|---|
-| Projetos, inventário de configurações, CLAUDE.md, Skills, importação do GitHub, estado do Git | Versão 0.1, ver [MVP.md](MVP.md) |
-| Subagents, hooks, MCP, permissões, templates, GitHub, linha do tempo | Ver [ROADMAP.md](ROADMAP.md) |
+| Projetos, inventário, CLAUDE.md, Skills, subagents, rules, hooks, MCP e permissões | Prontos |
+| Git, linha do tempo, templates e GitHub, este só para consulta | Prontos |
+| Distribuição pública | Ver [ROADMAP.md](ROADMAP.md) |
 
 Projetos podem ser adicionados um a um ou por um diretório que contenha vários, identificados automaticamente.
 

@@ -19,9 +19,12 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Interface lê a configuração pessoal sozinha | Consentimento em diálogo nativo; rota bloqueada para a interface | `security.spec.ts`, `app-protocol.test.ts` |
 | Segredo aparece na tela, em log ou no banco | `env`, cabeçalhos e argumentos MCP só por nome ou quantidade; o resto passa pelo `Redactor`; erro de JSON mostra só a linha | `InventoryApiTest`, `RedactorTest` |
 | Perder uma edição feita em outro programa | Hash da versão revisada conferido antes e logo antes da troca | `SafeWriterTest`, `instructions.spec.ts` |
-| Falha no meio de uma mudança em vários arquivos | Os já gravados voltam ao que eram; o registro só existe se tudo deu certo | `ChangeServiceTest` |
+| Falha no meio de uma mudança em vários arquivos | Os já gravados voltam ao que eram, na hora ou, se o aplicativo caiu, na abertura seguinte. O que mudou depois não é tocado | `ChangeServiceTest` |
 | Gravar algo diferente do que foi revisado | A prévia tem impressão digital, conferida na confirmação | `ChangeServiceTest` |
 | Interface altera `~/.claude` sozinha | Permissão própria em diálogo nativo, conferida de novo na gravação | `ChangeServiceTest`, `app-protocol.test.ts` |
+| Permissão ampliada ao importar, atualizar, copiar, restaurar ou desfazer | Conferida em toda gravação, com aceite próprio | `ConfigApiTest`, `ResourceApiTest`, `ImportApiTest` |
+| Cadastrar a pasta do usuário como projeto e, por ela, alterar `~/.claude` | Recusa pelo caminho real, no cadastro e a cada uso | `ProjectApiTest` |
+| Cabeçalho YAML que o Claude Code lê e a inspeção não | Mesma abertura aceita pelo Claude Code; o que não se interpreta é apontado | `FrontMatterEditorTest` |
 | Credencial em uma versão guardada | AES-GCM, com chave protegida pelo Windows; prévias de JSON com valores ocultos | `ChangeServiceTest`, `DataCipherTest` |
 | Queda no meio da gravação | Arquivo temporário descarregado no disco e renomeação atômica | `SafeWriterTest` |
 | Arrepender-se de uma gravação | 20 versões por arquivo, com comparação e restauração | `InstructionsApiTest` |
@@ -38,7 +41,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Entrada vira opção do Git ou lê `.git` | Versão só por hash ou branch que existe; caminho literal, sem `..` nem `.git` | `GitHistoryApiTest` |
 | Senha no endereço de um remoto | Usuário e senha retirados antes de sair do backend | `GitHistoryApiTest` |
 | Segredo no histórico | Ajustes e MCP descritos com valores ocultos, inclusive nos registros locais | `TimelineApiTest` |
-| Repositório faz o Windows enviar credenciais à rede | Recusa de caminhos de rede em `.git`, `alternates` e configuração | `GitApiTest` |
+| Repositório faz o Windows enviar credenciais à rede | Recusa de caminhos de rede em `.git` e na configuração, e de qualquer `alternates` | `GitApiTest` |
 | Encerrar um programa do usuário por engano | Só encerra o Git enquanto ele está rodando; o Windows reaproveita números de processo | `GitRunnerTest` |
 | Executar um `git.exe` plantado | Caminho absoluto, sem procurar na pasta do projeto | `programs.test.ts` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
@@ -50,9 +53,9 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 ## Hooks, ajustes e MCP
 
 - **Hooks nunca são executados** pelo aplicativo. A revisão avisa que vão rodar sozinhos no Claude Code e aponta padrões perigosos.
-- Valores de cabeçalhos e de `env` não chegam à interface. O marcador `•••` que volta mantém o valor do disco e nunca é gravado.
+- Valores de cabeçalhos e de `env` não chegam à interface. O marcador `•••` que volta mantém o valor do disco e nunca é gravado. Se o endereço ou o programa muda, o valor precisa ser preenchido de novo.
 - Credencial nova é recusada: só `${VARIAVEL}`. Ao copiar um servidor, valores escritos no arquivo viram variáveis; se a credencial estiver em argumento ou endereço, a cópia é recusada.
-- Mudança que amplia permissões (regra de permitir, regra de negar removida, modo mais permissivo, sandbox desligado, ferramentas de Skill, modo de subagent) exige aceite próprio.
+- Mudança que amplia permissões (regra de permitir, regra de negar removida, modo mais permissivo, sandbox desligado, ferramentas e hooks de Skill, modo e servidores de subagent) exige aceite próprio.
 - `claude mcp` roda sem shell, com argumentos em lista montados pelo backend, depois de um diálogo nativo que mostra o comando. A rota que os monta não está ao alcance da interface.
 - Da saída de `claude mcp get` só passam as linhas de situação: o resto repete variáveis e cabeçalhos.
 - O teste HTTP não envia credenciais e não segue redirecionamentos.
@@ -82,6 +85,8 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 - Desconectar não revoga a autorização: quem já tivesse copiado o token poderia usá-lo até vencer. A tela leva à página de revogação.
 - As permissões são definidas no cadastro do GitHub App. O aplicativo não confere se alguém marcou permissões de escrita; ele apenas não as usa.
 
+- Ampliação de permissões é avaliada por arquivo, sem somar os outros escopos. Servidor MCP e hook novos têm avisos próprios, mas não o aceite.
+- Trocar só os argumentos de um servidor MCP mantém os valores ocultos dele.
 - **A busca por credenciais em templates é heurística.** Confira o arquivo exportado antes de compartilhar.
 - A lista de comandos perigosos reconhece padrões conhecidos. Não apontar nada não significa que o hook é seguro.
 - Testar um servidor MCP pessoal ou local inicia o programa dele, com as suas credenciais.
