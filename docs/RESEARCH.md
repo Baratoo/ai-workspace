@@ -49,8 +49,17 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | `typescript-eslint` ainda não suporta TypeScript 7 | [issue 12518](https://github.com/typescript-eslint/typescript-eslint/issues/12518) |
 | API do GitHub sem conta: 60 consultas por hora; árvore grande vem com `truncated` | [limites](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
 
+## Git
+
+| Fato | Fonte |
+|---|---|
+| A configuração de um repositório pode executar programas em `git status`, por `core.fsmonitor` e por filtros | [Sonar](https://www.sonarsource.com/blog/securing-developer-tools-git-integrations), [justinsteven](https://github.com/justinsteven/advisories/blob/main/2022_git_buried_bare_repos_and_fsmonitor_various_abuses.md) |
+| `GIT_OPTIONAL_LOCKS`, `GIT_NO_LAZY_FETCH`, `GIT_ALLOW_PROTOCOL` e `GIT_CEILING_DIRECTORIES` | [git](https://git-scm.com/docs/git) |
+| `GIT_CONFIG_COUNT` define configuração pelo ambiente, com precedência sobre os arquivos | [git-config](https://git-scm.com/docs/git-config) |
+
 ## Descobertas na implementação
 
+- O Git só chama o filtro `clean` em `status` quando o arquivo tem o mesmo tamanho e data diferente. Sem isso, um teste de filtro hostil passa sem provar nada.
 - Na árvore do GitHub, pastas vêm sem `size`; o Jackson 3 recusa campo ausente em tipo primitivo. O teste com servidor falso só pegou isso depois da prova real.
 - `Path.toRealPath()` aceita `NUL` e `CON` como se fossem arquivos da pasta; é preciso recusar nomes de dispositivo.
 - Junctions do Windows aparecem em Java como `isOther()`, não como link simbólico.

@@ -26,6 +26,7 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
   { method: 'GET', path: /^\/api\/projects$/ },
   { method: 'DELETE', path: new RegExp(`^/api/projects/${UUID}$`) },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/inventory$`) },
+  { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/git$`) },
   { method: 'GET', path: new RegExp(`^${INSTRUCTIONS}$`) },
   { method: 'GET', path: new RegExp(`^${INSTRUCTIONS}/[a-z]+$`) },
   { method: 'PUT', path: new RegExp(`^${INSTRUCTIONS}/[a-z]+$`), body: true },

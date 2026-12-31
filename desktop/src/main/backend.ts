@@ -19,6 +19,8 @@ export interface BackendOptions {
   /** Configurações que o backend lê; ver `claude-paths.ts`. */
   claude: ClaudePaths;
   workingDirectory: string;
+  /** Caminho absoluto do Git, se instalado. */
+  gitPath: string | undefined;
   /** Troca o endereço do GitHub; nunca definido no aplicativo instalado. */
   githubUrl?: string | undefined;
   log: Log;
@@ -46,7 +48,7 @@ export class Backend {
 
   start(): void {
     if (this.process) return;
-    const { javaPath, jarPath, dataDirectory, claude, workingDirectory, githubUrl, log } =
+    const { javaPath, jarPath, dataDirectory, claude, workingDirectory, gitPath, githubUrl, log } =
       this.options;
     this.setState({ status: 'starting' });
 
@@ -66,6 +68,7 @@ export class Backend {
           'claude-home': claude.home,
           'claude-json': claude.userConfig,
           'managed-dir': claude.managed,
+          'git-path': gitPath ?? '',
         }).map(([name, path]) => `--app.${name}=${path.replaceAll('\\', '/')}`),
         ...(githubUrl ? [`--app.github-api=${githubUrl}`, `--app.github-raw=${githubUrl}`] : []),
       ],

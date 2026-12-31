@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 import type { Program } from '../shared/bridge';
 
 type Environment = Record<string, string | undefined>;
@@ -25,6 +25,25 @@ export function findPrograms(environment: Environment): Partial<Record<Program, 
     ...(vscode && { vscode }),
     ...(intellij && { intellij }),
   };
+}
+
+/**
+ * Git instalado, por caminho absoluto. Entradas relativas do PATH são ignoradas: apontariam para a
+ * pasta em que o aplicativo foi aberto.
+ */
+export function findGit(environment: Environment): string | undefined {
+  const name = process.platform === 'win32' ? 'git.exe' : 'git';
+  const { ProgramFiles: programFiles } = environment;
+  const path = environment['PATH'] ?? environment['Path'] ?? '';
+  return [
+    ...path
+      .split(delimiter)
+      .map((entry) => entry.replaceAll('"', ''))
+      .filter((entry) => isAbsolute(entry) && !/^[\\/]{2}/.test(entry)),
+    ...(programFiles ? [join(programFiles, 'Git/cmd')] : []),
+  ]
+    .map((entry) => join(entry, name))
+    .find(existsSync);
 }
 
 function intellijIn(base: string): string[] {

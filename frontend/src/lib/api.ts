@@ -5,6 +5,16 @@ export interface SystemStatus {
   javaVersion: string;
   sqliteVersion: string;
   schemaVersion: string;
+  gitVersion: string | null;
+}
+
+export interface GitStatus {
+  state: 'OK' | 'NOT_REPOSITORY' | 'UNAVAILABLE' | 'REFUSED' | 'FAILED';
+  /** Nulo quando o repositório está em um commit sem branch. */
+  branch: string | null;
+  commit: string | null;
+  changes: number;
+  message: string | null;
 }
 
 export interface DirectoryEntry {
@@ -169,6 +179,7 @@ export const api = {
     send<Project[]>('POST', `${DIRECTORIES}/${directoryId}/projects`, { paths }),
   projects: () => get<Project[]>(PROJECTS),
   removeProject: (id: string) => remove(`${PROJECTS}/${id}`),
+  git: (id: string) => get<GitStatus>(`${PROJECTS}/${id}/git`),
   inventory: (id: string) => get<Inventory>(`${PROJECTS}/${id}/inventory`),
   instructions: (projectId: string) => get<InstructionsSummary[]>(instructions(projectId)),
   openInstructions: (projectId: string, key: string) =>

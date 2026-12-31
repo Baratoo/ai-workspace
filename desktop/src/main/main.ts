@@ -22,7 +22,7 @@ import { Backend } from './backend';
 import { claudePaths } from './claude-paths';
 import { createLog } from './log';
 import { isGitHubUrl } from './github-url';
-import { findPrograms, openWith } from './programs';
+import { findGit, findPrograms, openWith } from './programs';
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -54,6 +54,7 @@ async function run(): Promise<void> {
     ...(app.isPackaged ? packagedPaths() : developmentPaths()),
     dataDirectory,
     claude,
+    gitPath: findGit(process.env),
     log,
     onState: (state) => mainWindow()?.webContents.send(channels.backendState, state),
   });

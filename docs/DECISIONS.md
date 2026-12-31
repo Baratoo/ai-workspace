@@ -32,3 +32,5 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 | 26 | Skill em memória até instalar, com impressão digital | O instalado é exatamente o inspecionado; nada de terceiros no disco antes da confirmação | Pasta temporária |
 | 27 | Skill com `.claude-plugin` não é importada no MVP | Traz hooks e servidores MCP que a tela ainda não mostra | Importar com aviso |
 | 28 | Só remover Skills instaladas pelo aplicativo | As outras podem não ter cópia em lugar nenhum | Remover qualquer uma |
+| 29 | Anular todos os filtros do Git, inclusive os do usuário (LFS) | Certeza de que `status` não executa nada | Confiar nos filtros globais: em troca, um arquivo LFS só tocado pode aparecer como pendente |
+| 30 | Recusar repositório com `include` na configuração ou com dados fora da pasta autorizada | Não dá para garantir o que seria lido | Consultar mesmo assim |

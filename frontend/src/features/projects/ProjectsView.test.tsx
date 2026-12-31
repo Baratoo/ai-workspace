@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
+import type { GitStatus } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
 import { directory, fakeBackend, fakeDesktop, problem, project } from '@/test-utils';
 import { ProjectsView } from './ProjectsView';
@@ -8,6 +9,7 @@ import { ProjectsView } from './ProjectsView';
 let projects: Project[];
 let desktop: ReturnType<typeof fakeDesktop>['desktop'];
 let added: unknown;
+let git: GitStatus;
 
 const candidate = (path: string, isAdded = false) => ({
   path,
@@ -17,10 +19,14 @@ const candidate = (path: string, isAdded = false) => ({
 });
 
 beforeEach(() => {
+  git = { state: 'OK', branch: 'main', commit: 'abc', changes: 2, message: null };
   projects = [project('p1', 'E:\\Projetos\\erp')];
   desktop = fakeDesktop().desktop;
   fakeBackend({
     'GET /api/projects': () => projects,
+    'GET /api/projects/p1/git': () => git,
+    'GET /api/projects/p2/git': () => git,
+    'GET /api/projects/p3/git': () => git,
     'DELETE /api/projects/p1': () => {
       projects = [];
     },
@@ -143,4 +149,22 @@ it('mostra a falha da lista', async () => {
   fakeBackend({ 'GET /api/projects': () => problem(500, 'Banco indisponível.') });
   render(<ProjectsView />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Banco indisponível.');
+});
+
+it('mostra branch e pendências na lista e na visão geral', async () => {
+  render(<ProjectsView />);
+  expect(await screen.findByRole('button', { name: /erp.*main, 2 pendências/ })).toBeVisible();
+  expect(screen.getByText('Branch main, 2 alterações pendentes')).toBeVisible();
+});
+
+it('explica por que um repositório não foi consultado', async () => {
+  git = {
+    state: 'REFUSED',
+    branch: null,
+    commit: null,
+    changes: 0,
+    message: 'Aponta para a rede.',
+  };
+  render(<ProjectsView />);
+  expect(await screen.findByText('Não consultado. Aponta para a rede.')).toBeVisible();
 });

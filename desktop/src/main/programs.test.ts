@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, delimiter, join, relative } from 'node:path';
 import { expect, it } from 'vitest';
-import { findPrograms } from './programs';
+import { findGit, findPrograms } from './programs';
 
 it('encontra só programas instalados e prefere o IntelliJ mais novo', () => {
   const base = mkdtempSync(join(tmpdir(), 'aiw-programas-'));
@@ -23,4 +23,22 @@ it('encontra só programas instalados e prefere o IntelliJ mais novo', () => {
   });
   expect(programs).toEqual({ explorer, intellij: newest });
   expect(findPrograms({})).toEqual({});
+});
+
+it('procura o Git só em pastas absolutas do PATH', () => {
+  const base = mkdtempSync(join(tmpdir(), 'aiw-git-'));
+  const git = join(base, process.platform === 'win32' ? 'git.exe' : 'git');
+  writeFileSync(git, '');
+  expect(findGit({ PATH: ['.', 'bin', base].join(delimiter) })).toBe(git);
+
+  // Mesmo disco do teste, para que o caminho seja de fato relativo.
+  const near = mkdtempSync(join(process.cwd(), 'node_modules/.aiw-git-'));
+  try {
+    writeFileSync(join(near, basename(git)), '');
+    expect(findGit({ PATH: near })).toBeDefined();
+    expect(findGit({ PATH: relative(process.cwd(), near) })).toBeUndefined();
+  } finally {
+    rmSync(near, { recursive: true });
+  }
+  expect(findGit({})).toBeUndefined();
 });

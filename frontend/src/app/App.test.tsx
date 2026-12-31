@@ -5,7 +5,12 @@ import { fakeBackend, fakeDesktop, project } from '@/test-utils';
 import { App } from './App';
 
 it('não consulta a API antes de o serviço estar pronto', async () => {
-  const fetchMock = fakeBackend({ 'GET /api/projects': () => [project('p1', 'E:\\erp')] });
+  const fetchMock = fakeBackend({
+    'GET /api/projects': () => [
+      project('p1', 'E:\\erp', { markers: { claude: false, git: false, technologies: [] } }),
+    ],
+    'GET /api/projects/p1/git': () => ({ state: 'NOT_REPOSITORY' }),
+  });
   const { desktop, notify } = fakeDesktop();
   desktop.getBackendState.mockResolvedValueOnce({ status: 'starting' });
   render(<App />);

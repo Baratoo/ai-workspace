@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import type { AuthorizedDirectory } from '@/lib/desktop';
 import { useLoad } from '@/lib/use-load';
 import { DiscoveryPanel } from './DiscoveryPanel';
+import { GitSummary } from './GitSummary';
 import { ProjectDetails } from './ProjectDetails';
 
 export function ProjectsView() {
@@ -85,7 +86,9 @@ export function ProjectsView() {
                 active={!discovering && project.id === selected?.id}
                 onSelect={() => select(project.id)}
                 note={
-                  !project.available && (
+                  project.available ? (
+                    project.markers.git && <GitSummary projectId={project.id} />
+                  ) : (
                     <span className="block text-xs text-destructive">Pasta não encontrada</span>
                   )
                 }

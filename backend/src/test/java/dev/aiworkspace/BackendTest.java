@@ -46,6 +46,7 @@ public abstract class BackendTest {
         registry.add("app.data-dir", () -> slashes(directory));
         registry.add("app.claude-home", () -> slashes(CLAUDE_HOME));
         registry.add("app.claude-json", () -> slashes(CLAUDE_HOME.resolve(".claude.json")));
+        registry.add("app.git-path", () -> slashes(TestFiles.gitExecutable()));
         registry.add("app.managed-dir", () -> slashes(MANAGED));
     }
 

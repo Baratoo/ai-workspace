@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { answerPicker, desktopDirectory, test } from './app';
@@ -44,7 +45,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       join(personal, 'skills/deploy/SKILL.md'),
       '---\ndescription: Publica o sistema\nallowed-tools: Bash(git push *)\n---\n# Publicar\n',
     );
-    mkdirSync(join(temp, 'portal/.git'), { recursive: true });
+    mkdirSync(join(temp, 'portal'));
+    spawnSync('git', ['init', '-b', 'main', join(temp, 'portal')]);
+    writeFileSync(join(temp, 'portal/novo.txt'), 'x');
     await answerPicker(app, temp);
     await page.getByRole('button', { name: 'Adicionar' }).click();
     await page.getByRole('button', { name: /vários projetos/ }).click();
@@ -54,6 +57,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Adicionar 2 projetos' }).click();
     await expect(page.getByRole('heading', { name: 'erp-integracoes' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'PowerShell' })).toBeVisible();
+    await expect(page.getByText('main, 1 pendência')).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('projeto');
 

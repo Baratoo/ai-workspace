@@ -4,13 +4,13 @@ Atualizado em 31/12/2026.
 
 ## Situação
 
-MVP 0.1 em execução na branch `feat/mvp-0.1`, conforme [plans/mvp-0.1.md](plans/mvp-0.1.md). Módulos concluídos: 1 (projetos), 2 (inventário), 3 (CLAUDE.md), 4 (Skills instaladas) e 5 (importação).
+MVP 0.1 em execução na branch `feat/mvp-0.1`, conforme [plans/mvp-0.1.md](plans/mvp-0.1.md). Módulos concluídos: 1 (projetos), 2 (inventário), 3 (CLAUDE.md), 4 (Skills instaladas), 5 (importação) e 6 (Git).
 
 Fase 0 (fundação) concluída. Repositório privado: https://github.com/Baratoo/ai-workspace, branch `main`. CI aprovado em todas as etapas no commit `521fb30`, inclusive auditoria de produção e prova do instalador.
 
 ## Próximo passo
 
-Módulo 6: Git local.
+Etapa 7: fechamento, com revisão geral, versão 0.1.0 e instalador.
 
 ## Última verificação (31/12/2026, Windows 10)
 

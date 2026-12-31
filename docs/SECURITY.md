@@ -29,6 +29,9 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Skill pela metade no projeto | Montada ao lado e renomeada de uma vez | `FolderInstaller`, `SkillImportApiTest` |
 | Remoção apaga arquivos de outro lugar | Recusa pastas com link; cópia antes de remover | `SkillImportApiTest` |
 | Interface abre um endereço qualquer | Só `https://github.com/` | `github-url.test.ts` |
+| `git status` executa programa do repositório | `fsmonitor`, hooks, filtros, submódulos, rede e download sob demanda anulados; provado com repositórios hostis e controle no Git comum | `GitApiTest` |
+| Repositório faz o Windows enviar credenciais à rede | Recusa de caminhos de rede em `.git`, `alternates` e configuração | `GitApiTest` |
+| Executar um `git.exe` plantado | Caminho absoluto, sem procurar na pasta do projeto | `programs.test.ts` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
 | Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
 | Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
@@ -37,6 +40,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 
 ## Limites conhecidos
 
+- Uma versão futura do Git pode criar outra forma de executar programas pela configuração. As proteções conhecidas são as listadas acima.
 - **A inspeção de Skills não prova que uma Skill é segura.** Instruções em texto comum também podem levar o Claude a agir mal. Leia os arquivos.
 - Em redes que trocam os certificados HTTPS, a importação pode falhar: o Java embutido usa a própria lista de autoridades.
 - **Backups guardam o arquivo inteiro.** Se você escreveu uma senha no CLAUDE.md, ela também está em `data\backups`, na sua pasta de usuário.
@@ -51,6 +55,6 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 ## Regras para o que vem
 
 - **Gravação:** sempre por `SafeWriter`, com backup por `FileBackups`. Propriedades desconhecidas são preservadas.
-- **Git:** CLI só de leitura, argumentos fixos, com `core.fsmonitor`, diff externo e textconv desativados, porque a configuração de um repositório pode executar programas.
+- **Git:** só por `GitRunner`, depois de `GitRepositoryInspector`. Comando novo (diff, log) pode acionar outros programas, como diff externo e textconv: exige novos testes hostis.
 - **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.
 - **Permissões:** nunca ampliar automaticamente.

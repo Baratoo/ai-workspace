@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/feedback';
 import type { Program, Project } from '@/lib/desktop';
+import { GitDetails } from './GitSummary';
 import { useLoad } from '@/lib/use-load';
 
 const programLabels: Record<Program, string> = {
@@ -12,7 +13,7 @@ const programLabels: Record<Program, string> = {
 };
 
 export function ProjectOverview({ project, remove }: { project: Project; remove: ReactNode }) {
-  const { claude, git, technologies } = project.markers;
+  const { claude, technologies } = project.markers;
   return (
     <div className="overflow-y-auto px-5 py-4">
       <dl className="grid grid-cols-[150px_1fr] gap-y-2.5">
@@ -23,7 +24,9 @@ export function ProjectOverview({ project, remove }: { project: Project; remove:
         <Fact label="Claude Code">
           {claude ? 'Configuração encontrada no projeto' : 'Sem configuração no projeto'}
         </Fact>
-        <Fact label="Git">{git ? 'Repositório' : 'Não é um repositório'}</Fact>
+        <Fact label="Git">
+          <GitDetails projectId={project.id} />
+        </Fact>
       </dl>
       <OpenWith projectId={project.id} />
       <section className="mt-6 border-t pt-4">{remove}</section>
