@@ -1,4 +1,4 @@
-package dev.aiworkspace.instructions;
+package dev.aiworkspace.shared;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -8,16 +8,16 @@ import java.nio.charset.StandardCharsets;
  * Texto editável e o que é preciso para devolvê-lo ao disco sem mudar o que o usuário não mudou:
  * marca BOM e final de linha. Na memória, as linhas terminam sempre em {@code \n}.
  */
-record TextDocument(String text, boolean bom, boolean windowsLines, String problem) {
+public record TextDocument(String text, boolean bom, boolean windowsLines, String problem) {
 
-    static final int MAX_BYTES = 512 * 1024;
+    public static final int MAX_BYTES = 512 * 1024;
     private static final String BOM = "\uFEFF";
 
-    static TextDocument empty() {
+    public static TextDocument empty() {
         return new TextDocument("", false, false, null);
     }
 
-    static TextDocument decode(byte[] content) {
+    public static TextDocument decode(byte[] content) {
         if (content.length > MAX_BYTES) {
             return unreadable("O arquivo tem mais de 512 KB.");
         }
@@ -44,7 +44,7 @@ record TextDocument(String text, boolean bom, boolean windowsLines, String probl
     }
 
     /** Bytes do texto novo no mesmo formato deste documento. */
-    byte[] encode(String newText) {
+    public byte[] encode(String newText) {
         var lines = newText.replace("\r\n", "\n");
         return ((bom ? BOM : "") + (windowsLines ? lines.replace("\n", "\r\n") : lines))
                 .getBytes(StandardCharsets.UTF_8);

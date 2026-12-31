@@ -19,6 +19,8 @@ export interface BackendOptions {
   /** Configurações que o backend lê; ver `claude-paths.ts`. */
   claude: ClaudePaths;
   workingDirectory: string;
+  /** Chave, em base64, que cifra as versões guardadas pelo backend. */
+  dataKey: () => string;
   /** Caminho absoluto do Git, se instalado. */
   gitPath: string | undefined;
   /** Troca o endereço do GitHub; nunca definido no aplicativo instalado. */
@@ -86,9 +88,9 @@ export class Backend {
       child.kill();
     }, this.options.startTimeoutMs ?? 60_000);
 
-    // Se o processo morrer antes de ler o token, a escrita falha; 'exit' trata o caso.
+    // Se o processo morrer antes de ler os segredos, a escrita falha; 'exit' trata o caso.
     child.stdin.on('error', () => undefined);
-    child.stdin.write(`${token}\n`);
+    child.stdin.write(`${token}\n${this.options.dataKey()}\n`);
 
     createInterface({ input: child.stdout }).on('line', (line) => {
       const port = Number(READY.exec(line)?.[1]);

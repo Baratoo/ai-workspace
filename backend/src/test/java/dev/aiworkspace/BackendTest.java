@@ -3,6 +3,7 @@ package dev.aiworkspace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.aiworkspace.shared.ApiToken;
+import dev.aiworkspace.shared.DataCipher;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -106,6 +107,11 @@ public abstract class BackendTest {
 
     @TestConfiguration
     static class TokenConfiguration {
+        @Bean
+        DataCipher dataCipher() {
+            return new DataCipher("A".repeat(43) + "=");
+        }
+
         @Bean
         ApiToken apiToken() {
             return new ApiToken(TOKEN);

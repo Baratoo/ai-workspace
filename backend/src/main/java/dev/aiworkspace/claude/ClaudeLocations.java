@@ -18,6 +18,8 @@ public class ClaudeLocations {
 
     private static final String CONSENT = "personal-config-allowed";
 
+    private static final String WRITE_CONSENT = "personal-config-write-allowed";
+
     private final AppSettings settings;
     private final Path home;
     private final Path userConfig;
@@ -38,11 +40,29 @@ public class ClaudeLocations {
         return settings.find(CONSENT).isPresent();
     }
 
+    /** Gravar exige permissão própria, além da de leitura. */
+    public boolean personalWriteAllowed() {
+        return personalAllowed() && settings.find(WRITE_CONSENT).isPresent();
+    }
+
+    void allowPersonalWrite(boolean allowed) {
+        if (allowed && personalAllowed()) {
+            settings.save(WRITE_CONSENT, "true");
+        } else {
+            settings.delete(WRITE_CONSENT);
+        }
+    }
+
+    public Optional<Path> personalWritable() {
+        return personalWriteAllowed() ? real(home) : Optional.empty();
+    }
+
     void allowPersonal(boolean allowed) {
         if (allowed) {
             settings.save(CONSENT, "true");
         } else {
             settings.delete(CONSENT);
+            settings.delete(WRITE_CONSENT);
         }
     }
 

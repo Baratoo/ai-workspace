@@ -1,4 +1,4 @@
-package dev.aiworkspace.claude;
+package dev.aiworkspace.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

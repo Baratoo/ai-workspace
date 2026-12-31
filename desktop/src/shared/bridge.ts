@@ -22,6 +22,9 @@ export interface Project {
 export type Choice<T> =
   { status: 'done'; value: T } | { status: 'cancelled' } | { status: 'rejected'; message: string };
 
+export const themes = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof themes)[number];
+
 export const programs = ['explorer', 'terminal', 'vscode', 'intellij'] as const;
 export type Program = (typeof programs)[number];
 
@@ -31,8 +34,10 @@ export interface DesktopBridge {
   restartBackend(): Promise<void>;
   addProject(): Promise<Choice<Project>>;
   addDirectory(): Promise<Choice<AuthorizedDirectory>>;
-  /** Pede, em diálogo nativo, permissão para ler a configuração pessoal do Claude Code. */
-  allowPersonalConfig(): Promise<Choice<null>>;
+  /** Pede, em diálogo nativo, permissão para ler ou alterar a configuração pessoal. */
+  allowPersonalConfig(write: boolean): Promise<Choice<null>>;
+  getTheme(): Promise<Theme>;
+  setTheme(theme: Theme): Promise<Theme>;
   /** Programas instalados que podem abrir um projeto. */
   getPrograms(): Promise<Program[]>;
   /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
@@ -49,6 +54,8 @@ export const channels = {
   addProject: 'project:add',
   addDirectory: 'directory:add',
   allowPersonalConfig: 'personal-config:allow',
+  getTheme: 'theme:get',
+  setTheme: 'theme:set',
   getPrograms: 'project:programs',
   openProject: 'project:open',
   openGitHub: 'github:open',

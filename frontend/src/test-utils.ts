@@ -54,6 +54,8 @@ export function fakeDesktop() {
       status: 'done',
       value: null,
     })),
+    getTheme: vi.fn<DesktopBridge['getTheme']>(async () => 'system'),
+    setTheme: vi.fn<DesktopBridge['setTheme']>(async (theme) => theme),
     getPrograms: vi.fn<DesktopBridge['getPrograms']>(async () => ['explorer', 'vscode']),
     openProject: vi.fn<DesktopBridge['openProject']>(async () => undefined),
     openGitHub: vi.fn<DesktopBridge['openGitHub']>(async () => undefined),

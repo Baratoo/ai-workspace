@@ -1,4 +1,4 @@
-package dev.aiworkspace.claude;
+package dev.aiworkspace.shared;
 
 import java.util.regex.Pattern;
 
@@ -8,9 +8,9 @@ import java.util.regex.Pattern;
  * <p>É heurístico: formatos desconhecidos podem passar. Por isso {@code env} e cabeçalhos nunca
  * chegam aqui; deles só saem os nomes.
  */
-final class Redactor {
+public final class Redactor {
 
-    static final String HIDDEN = "•••";
+    public static final String HIDDEN = "•••";
 
     private static final Pattern SENSITIVE_NAME =
             Pattern.compile(
@@ -40,11 +40,11 @@ final class Redactor {
 
     private Redactor() {}
 
-    static boolean isSensitiveName(String name) {
+    public static boolean isSensitiveName(String name) {
         return SENSITIVE_NAME.matcher(name).matches();
     }
 
-    static String redact(String text) {
+    public static String redact(String text) {
         var result = URL_USER_INFO.matcher(text).replaceAll("$1" + HIDDEN + "@");
         result = AUTHORIZATION.matcher(result).replaceAll("$1 " + HIDDEN);
         result = NAMED_VALUE.matcher(result).replaceAll("$1" + HIDDEN);

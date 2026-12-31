@@ -84,16 +84,21 @@ function BackendFailure({ message }: { message: string }) {
 function useBackendState(): BackendState {
   const [state, setState] = useState<BackendState>({ status: 'starting' });
   useEffect(() => {
-    let notified = false;
+    let current = true;
     const unsubscribe = window.desktop.onBackendState((next) => {
-      notified = true;
+      current = false;
       setState(next);
     });
     // Um aviso recebido durante a consulta é mais recente que a resposta dela.
     void window.desktop.getBackendState().then((initial) => {
-      if (!notified) setState(initial);
+      if (current) setState(initial);
     });
-    return unsubscribe;
+    return () => {
+      // No desenvolvimento o React inscreve duas vezes; a primeira resposta chegaria atrasada e
+      // apagaria um aviso de falha mais recente.
+      current = false;
+      unsubscribe();
+    };
   }, []);
   return state;
 }

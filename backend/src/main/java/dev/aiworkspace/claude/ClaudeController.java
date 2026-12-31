@@ -27,7 +27,10 @@ class ClaudeController {
 
     @GetMapping("/api/personal-config")
     PersonalConfig personalConfig() {
-        return new PersonalConfig(locations.personalAllowed(), locations.homePath().toString());
+        return new PersonalConfig(
+                locations.personalAllowed(),
+                locations.personalWriteAllowed(),
+                locations.homePath().toString());
     }
 
     /** Só a camada desktop chama, após a confirmação nativa; o proxy bloqueia a interface. */
@@ -43,5 +46,18 @@ class ClaudeController {
         locations.allowPersonal(false);
     }
 
-    record PersonalConfig(boolean allowed, String path) {}
+    /** Só a camada desktop chama, após a confirmação nativa; o proxy bloqueia a interface. */
+    @PostMapping("/api/personal-config/write")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void allowWrite() {
+        locations.allowPersonalWrite(true);
+    }
+
+    @DeleteMapping("/api/personal-config/write")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void revokeWrite() {
+        locations.allowPersonalWrite(false);
+    }
+
+    record PersonalConfig(boolean allowed, boolean writable, String path) {}
 }

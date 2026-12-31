@@ -52,7 +52,7 @@ test('edita, resolve mudança externa, restaura e protege texto não salvo', asy
       BrowserWindow.getAllWindows()[0]?.close();
       return new Promise<string[]>((resolve) => setTimeout(() => resolve(shown), 500));
     }, 0);
-  expect(await close()).toEqual(['Há alterações não salvas em um arquivo de instruções.']);
+  expect(await close()).toEqual(['Há alterações não salvas em um arquivo.']);
   await expect(editor).toHaveValue('não salvo');
   await page.getByRole('button', { name: 'Descartar' }).click();
 });
