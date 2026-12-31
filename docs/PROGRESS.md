@@ -12,22 +12,23 @@ Em execução: [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md), uma branch e um PR por 
 | 1. 0.2: base de alterações e Skills | Na `main` (PR #5) |
 | 2. Git e histórico | Na `main` (PR #6) |
 | 3. 0.3: subagents, rules, hooks, MCP e ajustes | Na `main` (PR #7) |
-| 4. 0.4: templates | Concluída |
-| 5. 0.5: GitHub | Próxima. Vai precisar que o autor cadastre um GitHub App |
-| 6. 0.6: fechamento | — |
+| 4. 0.4: templates | Na `main` (PR #8) |
+| 5. 0.5: GitHub | Concluída, menos a prova com uma conta real |
+| 6. 0.6: fechamento | Próxima |
 
 ## Última verificação (31/12/2026, Windows 10)
 
 | Verificação | Resultado |
 |---|---|
-| `pnpm test:backend` | 269 testes |
-| `pnpm test` | 115 testes |
-| `pnpm test:e2e` | 22 testes no Electron real, com axe nos dois temas |
-| `pnpm verify:package` | Aprovado, com atualização da 0.3.0 para a 0.4.0 |
+| `pnpm test:backend` | 283 testes |
+| `pnpm test` | 135 testes |
+| `pnpm test:e2e` | 23 testes no Electron real, com axe nos dois temas |
+| `pnpm verify:package` | Aprovado, com atualização da 0.4.0 para a 0.5.0 |
 | `pnpm audit` | Sem vulnerabilidades, inclusive no empacotador |
 
 ## Não verificado
 
+- GitHub com uma conta real: falta o autor cadastrar o GitHub App (o passo a passo está na tela GitHub). Sem conta, as seis listas foram provadas com um repositório público real; com conta, só com um GitHub falso.
 - Windows limpo ou Windows 11: o teste do instalador remove Java, Node e Git do ambiente, mas na mesma máquina.
 - Leitor de tela: só a verificação automática com axe e a navegação por teclado.
 - Políticas reais de uma organização e a configuração pessoal real do autor: testadas só com arquivos simulados.

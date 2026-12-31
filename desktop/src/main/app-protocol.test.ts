@@ -112,6 +112,39 @@ describe('rotas da API', () => {
     expect(callApi).not.toHaveBeenCalled();
   });
 
+  it('anexa o token do GitHub só às rotas que consultam o GitHub', async () => {
+    const githubToken = vi.fn(async () => 'ghu_segredo');
+    handle = createAppProtocolHandler({
+      callApi,
+      assets: bundledAssets(join(base, 'renderer')),
+      githubToken,
+    });
+    const headers = async (path: string, init?: RequestInit) => {
+      callApi.mockClear();
+      await handle(new Request(`app://bundle${path}`, init));
+      const [, sent] = callApi.mock.calls[0] as unknown as [string, RequestInit];
+      return sent.headers;
+    };
+    const json = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-GitHub-Token': 'da-interface' },
+      body: '{}',
+    };
+    expect(await headers('/api/github/repositories/dona/repo/pulls?page=1')).toEqual({
+      'X-GitHub-Token': 'ghu_segredo',
+    });
+    expect(await headers('/api/imports', json)).toEqual({
+      'Content-Type': 'application/json',
+      'X-GitHub-Token': 'ghu_segredo',
+    });
+    githubToken.mockClear();
+    expect(await headers('/api/resources/save', json)).toEqual({
+      'Content-Type': 'application/json',
+    });
+    expect(await headers(`/api/projects/${ID}/github`)).toBeUndefined();
+    expect(githubToken).not.toHaveBeenCalled();
+  });
+
   it('nega origem estranha', async () => {
     const request = new Request('app://bundle/api/system/status');
     vi.spyOn(request.headers, 'get').mockReturnValue('https://exemplo.com');

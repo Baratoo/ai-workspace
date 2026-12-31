@@ -67,7 +67,20 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 - Importar só guarda o template. Aplicar mostra as diferenças, os comandos que passam a rodar e exige aceite próprio se ampliar permissões.
 - As rotas de importar e exportar não estão ao alcance da interface: o caminho vem do diálogo nativo.
 
+## GitHub
+
+- O login é por código, na página do GitHub. O aplicativo nunca pede senha, token ou segredo do App.
+- As permissões sugeridas são só de leitura. Nenhuma rota do aplicativo altera algo no GitHub.
+- O token fica em `userData/github-token`, cifrado pelo Windows. Sem essa proteção, a conta não conecta.
+- Só o processo principal o conhece. Ele o anexa às rotas marcadas em `INTERFACE_ROUTES`; cabeçalhos enviados pela interface são descartados. No backend, dura uma requisição.
+- O token só é enviado à API do GitHub, sem seguir redirecionamentos. O cache de respostas é separado por conta e fica em memória.
+- Vence em 8 horas e é renovado. Se o GitHub recusar a renovação, o acesso local é apagado.
+- Provas: `github-account.test.ts`, `GitHubApiTest`, `app-protocol.test.ts` e `github.spec.ts`, que procura o token na página, no console e em todos os arquivos do perfil.
+
 ## Limites conhecidos
+
+- Desconectar não revoga a autorização: quem já tivesse copiado o token poderia usá-lo até vencer. A tela leva à página de revogação.
+- As permissões são definidas no cadastro do GitHub App. O aplicativo não confere se alguém marcou permissões de escrita; ele apenas não as usa.
 
 - **A busca por credenciais em templates é heurística.** Confira o arquivo exportado antes de compartilhar.
 - A lista de comandos perigosos reconhece padrões conhecidos. Não apontar nada não significa que o hook é seguro.

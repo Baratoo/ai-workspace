@@ -14,7 +14,10 @@ it('lembra o tema e ignora valores desconhecidos', () => {
   expect(preferences.theme).toBe('system');
   expect(preferences.setTheme('dark')).toBe('dark');
   expect(preferences.setTheme('neon')).toBe('dark');
-  expect(new Preferences(file).theme).toBe('dark');
+  preferences.setGithubClientId('Iv23li');
+  preferences.setTheme('light');
+  expect(new Preferences(file).theme).toBe('light');
+  expect(new Preferences(file).githubClientId).toBe('Iv23li');
   writeFileSync(file, '{quebrado');
   expect(new Preferences(file).theme).toBe('system');
 });

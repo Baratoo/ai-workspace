@@ -1,7 +1,16 @@
-import { ArrowLeft, Boxes, Folder, History, LibraryBig, Settings } from 'lucide-react';
+import {
+  ArrowLeft,
+  Boxes,
+  CloudDownload,
+  Folder,
+  History,
+  LibraryBig,
+  Settings,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DirectoriesView } from '@/features/directories/DirectoriesView';
+import { GitHubView } from '@/features/github/GitHubView';
 import { LibraryView } from '@/features/library/LibraryView';
 import { SettingsView } from '@/features/preferences/SettingsView';
 import { ProjectsView } from '@/features/projects/ProjectsView';
@@ -14,6 +23,7 @@ const sections = [
   { id: 'projects', label: 'Projetos', icon: Boxes, view: ProjectsView },
   { id: 'library', label: 'Biblioteca', icon: LibraryBig, view: LibraryView },
   { id: 'timeline', label: 'Linha do tempo', icon: History, view: TimelineView },
+  { id: 'github', label: 'GitHub', icon: CloudDownload, view: GitHubView },
   { id: 'directories', label: 'Pastas', icon: Folder, view: DirectoriesView },
   { id: 'settings', label: 'Ajustes', icon: Settings, view: SettingsView },
 ] as const;

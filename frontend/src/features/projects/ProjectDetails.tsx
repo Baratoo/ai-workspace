@@ -3,6 +3,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action';
 import { EmptyState } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { GitTab } from '@/features/git/GitTab';
+import { GitHubTab } from '@/features/github/GitHubTab';
 import { HistoryTab } from '@/features/timeline/HistoryTab';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
@@ -15,6 +16,7 @@ const tabs: { id: ProjectTab; label: string }[] = [
   { id: 'claude', label: 'Claude Code' },
   { id: 'git', label: 'Git' },
   { id: 'history', label: 'Histórico' },
+  { id: 'github', label: 'GitHub' },
   { id: 'files', label: 'Arquivos' },
 ];
 
@@ -55,6 +57,7 @@ export function ProjectDetails({
           {tab === 'claude' && <ClaudeTab projectId={project.id} />}
           {tab === 'git' && <GitTab projectId={project.id} />}
           {tab === 'history' && <HistoryTab projectId={project.id} />}
+          {tab === 'github' && <GitHubTab projectId={project.id} />}
           {tab === 'files' && <ProjectFiles project={project} />}
         </Tabs>
       ) : (

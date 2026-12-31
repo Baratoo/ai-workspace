@@ -428,6 +428,65 @@ export interface Selection {
   replace: string[];
 }
 
+export type GitHubEntryState =
+  | 'OPEN'
+  | 'DRAFT'
+  | 'MERGED'
+  | 'CLOSED'
+  | 'PRERELEASE'
+  | 'PUBLISHED'
+  | 'PROTECTED'
+  | 'PENDING'
+  | 'SUCCESS'
+  | 'FAILURE'
+  | 'CANCELLED'
+  | 'SKIPPED'
+  | 'ACTION_REQUIRED';
+
+/** Item de qualquer lista do GitHub. `label` é número, tag ou hash curto. */
+export interface GitHubEntry {
+  id: string;
+  label: string | null;
+  title: string;
+  author: string | null;
+  date: string | null;
+  state: GitHubEntryState | null;
+  detail: string | null;
+  url: string;
+  sha: string | null;
+}
+
+export interface GitHubLimit {
+  total: number;
+  remaining: number;
+  resetAt: string;
+}
+
+export interface GitHubPage<T> {
+  items: T[];
+  more: boolean;
+  limit: GitHubLimit | null;
+}
+
+export interface GitHubRepository {
+  owner: string;
+  name: string;
+  description: string;
+  isPrivate: boolean;
+  archived: boolean;
+  defaultBranch: string;
+  pushedAt: string;
+  url: string;
+}
+
+export interface GitHubRemote {
+  remote: string;
+  owner: string;
+  name: string;
+}
+
+export type GitHubList = 'pulls' | 'issues' | 'commits' | 'branches' | 'releases' | 'runs';
+
 /** Erro da API com o código estável que a interface pode tratar. */
 export class ApiError extends Error {
   constructor(
@@ -584,6 +643,17 @@ export const api = {
   removeSkillSource: (repository: string) => remove(`/api/skill-sources/${repository}`),
   searchSkillSources: (query: string) =>
     get<RepositoryInfo[]>(`/api/skill-sources/search?query=${encodeURIComponent(query)}`),
+  searchSkillFiles: (text: string) =>
+    get<{ repository: string; path: string; url: string }[]>(
+      `/api/github/skills${query({ query: text })}`,
+    ),
+  projectGitHub: (projectId: string) => get<GitHubRemote[]>(`${PROJECTS}/${projectId}/github`),
+  gitHubRepositories: (page: number) =>
+    get<GitHubPage<GitHubRepository>>(`/api/github/repositories?page=${page}`),
+  gitHubList: (repository: string, list: GitHubList, filter: Record<string, string>) =>
+    get<GitHubPage<GitHubEntry>>(`/api/github/repositories/${repository}/${list}${query(filter)}`),
+  gitHubChecks: (repository: string, sha: string) =>
+    get<GitHubPage<GitHubEntry>>(`/api/github/repositories/${repository}/checks?sha=${sha}`),
   removedSkills: (projectId: string) =>
     get<RemovedSkill[]>(`${PROJECTS}/${projectId}/skills/removed`),
   restoreSkill: async (projectId: string, id: string) => {

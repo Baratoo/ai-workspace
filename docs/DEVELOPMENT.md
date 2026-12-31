@@ -51,4 +51,5 @@ Commits seguem [Conventional Commits](https://www.conventionalcommits.org/pt-br/
 |---|---|
 | "O serviço local não iniciou" | Ver `backend.log`; no desenvolvimento, falta `pnpm build:backend` |
 | Porta 5173 ocupada no `pnpm dev` | Outro Vite aberto |
+| "Unresolved compilation problems" em testes Java | A extensão Java do VS Code gravou em `backend/target` durante a compilação; altere a data do arquivo citado e rode de novo |
 | Skill nova não aparece | Abrir nova sessão do Claude Code |

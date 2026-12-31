@@ -3,7 +3,13 @@ import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { NavigationProvider, type Route } from '@/app/navigation';
 import type { ChangePreview, GitStatus } from '@/lib/api';
-import type { AuthorizedDirectory, BackendState, DesktopBridge, Project } from '@/lib/desktop';
+import type {
+  AuthorizedDirectory,
+  BackendState,
+  DesktopBridge,
+  GitHubState,
+  Project,
+} from '@/lib/desktop';
 
 export const project = (id: string, path: string, extra: Partial<Project> = {}): Project => ({
   id,
@@ -43,8 +49,11 @@ export function fakeBackend(routes: Record<string, Handler>) {
 export const problem = (status: number, detail: string, code = 'ERRO') =>
   Response.json({ detail, code }, { status });
 
-export function fakeDesktop() {
+const disconnected: GitHubState = { status: 'disconnected', clientId: null, message: null };
+
+export function fakeDesktop(github: GitHubState = disconnected) {
   let notify: (state: BackendState) => void = () => undefined;
+  const githubListeners = new Set<(state: GitHubState) => void>();
   const desktop = {
     getBackendState: vi.fn<DesktopBridge['getBackendState']>(async () => ({ status: 'ready' })),
     onBackendState: vi.fn<DesktopBridge['onBackendState']>((listener) => {
@@ -74,11 +83,23 @@ export function fakeDesktop() {
     importTemplate: vi.fn<DesktopBridge['importTemplate']>(async () => ({ status: 'cancelled' })),
     getPrograms: vi.fn<DesktopBridge['getPrograms']>(async () => ['explorer', 'vscode']),
     openProject: vi.fn<DesktopBridge['openProject']>(async () => undefined),
+    getGitHub: vi.fn<DesktopBridge['getGitHub']>(async () => github),
+    onGitHub: vi.fn<DesktopBridge['onGitHub']>((listener) => {
+      githubListeners.add(listener);
+      return () => githubListeners.delete(listener);
+    }),
+    connectGitHub: vi.fn<DesktopBridge['connectGitHub']>(async () => undefined),
+    cancelGitHub: vi.fn<DesktopBridge['cancelGitHub']>(async () => undefined),
+    disconnectGitHub: vi.fn<DesktopBridge['disconnectGitHub']>(async () => undefined),
     openGitHub: vi.fn<DesktopBridge['openGitHub']>(async () => undefined),
     openLogs: vi.fn<DesktopBridge['openLogs']>(async () => undefined),
   };
   window.desktop = desktop;
-  return { desktop, notify: (state: BackendState) => notify(state) };
+  return {
+    desktop,
+    notify: (state: BackendState) => notify(state),
+    notifyGitHub: (state: GitHubState) => githubListeners.forEach((listener) => listener(state)),
+  };
 }
 
 /** Monta uma tela que depende da navegação. */

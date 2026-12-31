@@ -12,7 +12,13 @@ const INSTRUCTIONS = `/api/projects/${UUID}/instructions`;
  * Rotas que a interface pode chamar. O que não está aqui é negado. Autorizar um diretório fica de
  * fora de propósito: só o processo principal faz isso, depois do seletor nativo.
  */
-const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[] = [
+const INTERFACE_ROUTES: readonly {
+  method: string;
+  path: RegExp;
+  body?: true;
+  /** Consulta o GitHub: só nestas rotas o token da conta acompanha o pedido. */
+  github?: true;
+}[] = [
   { method: 'GET', path: /^\/api\/system\/status$/ },
   { method: 'GET', path: /^\/api\/authorized-directories$/ },
   { method: 'DELETE', path: new RegExp(`^/api/authorized-directories/${UUID}$`) },
@@ -43,17 +49,36 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
   },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/skills/removed$`) },
   { method: 'POST', path: new RegExp(`^/api/projects/${UUID}/skills/removed/${UUID}$`) },
-  { method: 'POST', path: /^\/api\/imports$/, body: true },
-  { method: 'POST', path: new RegExp(`^/api/imports/${UUID}/prepare$`), body: true },
+  { method: 'POST', path: /^\/api\/imports$/, body: true, github: true },
+  {
+    method: 'POST',
+    path: new RegExp(`^/api/imports/${UUID}/prepare$`),
+    body: true,
+    github: true,
+  },
   { method: 'GET', path: new RegExp(`^/api/imports/${UUID}/file$`) },
   { method: 'GET', path: /^\/api\/resources(?:\/(?:details|file|versions))?$/ },
   {
     method: 'POST',
-    path: /^\/api\/resources\/(?:create|save|delete-file|copy|remove|restore|update|update-check|header)$/,
+    path: /^\/api\/resources\/(?:create|save|delete-file|copy|remove|restore|header)$/,
     body: true,
   },
+  {
+    method: 'POST',
+    path: /^\/api\/resources\/(?:update|update-check)$/,
+    body: true,
+    github: true,
+  },
   { method: 'PUT', path: /^\/api\/resources\/labels$/, body: true },
-  { method: 'GET', path: /^\/api\/skill-sources(?:\/search)?$/ },
+  { method: 'GET', path: /^\/api\/skill-sources$/ },
+  { method: 'GET', path: /^\/api\/skill-sources\/search$/, github: true },
+  { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/github$`) },
+  { method: 'GET', path: /^\/api\/github\/(?:repositories|skills)$/, github: true },
+  {
+    method: 'GET',
+    path: /^\/api\/github\/repositories\/[\w.-]+\/[\w.-]+(?:\/(?:pulls|issues|commits|branches|releases|runs|checks))?$/,
+    github: true,
+  },
   { method: 'POST', path: /^\/api\/skill-sources$/, body: true },
   { method: 'DELETE', path: /^\/api\/skill-sources\/[\w.-]+\/[\w.-]+$/ },
   // mcp/command fica de fora: executar exige a confirmação nativa.
@@ -114,22 +139,27 @@ type AssetSource = (url: URL) => Promise<Response>;
 export interface AppProtocolOptions {
   callApi: Fetcher;
   assets: AssetSource;
+  /** Token da conta do GitHub, se houver uma conectada. */
+  githubToken?: () => Promise<string | undefined>;
   csp?: string;
 }
 
 /** Trata toda requisição a app://. Função pura em relação ao Electron, para ser testável. */
-export function createAppProtocolHandler({ callApi, assets, csp }: AppProtocolOptions) {
+export function createAppProtocolHandler(options: AppProtocolOptions) {
   return async (request: Request): Promise<Response> => {
-    const response = await route(request, callApi, assets);
+    const response = await route(request, options);
     const headers = new Headers(response.headers);
-    headers.set('Content-Security-Policy', csp ?? PRODUCTION_CSP);
+    headers.set('Content-Security-Policy', options.csp ?? PRODUCTION_CSP);
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Referrer-Policy', 'no-referrer');
     return new Response(response.body, { status: response.status, headers });
   };
 }
 
-async function route(request: Request, callApi: Fetcher, assets: AssetSource): Promise<Response> {
+async function route(
+  request: Request,
+  { callApi, assets, githubToken }: AppProtocolOptions,
+): Promise<Response> {
   const url = new URL(request.url);
   if (url.protocol !== 'app:' || url.host !== 'bundle') return deny(404);
 
@@ -150,6 +180,8 @@ async function route(request: Request, callApi: Fetcher, assets: AssetSource): P
       init.headers = { 'Content-Type': 'application/json' };
     }
     try {
+      const token = allowed.github && (await githubToken?.());
+      if (token) init.headers = { ...init.headers, 'X-GitHub-Token': token };
       return await callApi(url.pathname + url.search, init);
     } catch {
       return deny(502);

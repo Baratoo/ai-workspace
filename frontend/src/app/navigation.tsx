@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { ResourceKind, ResourceRef } from '@/lib/desktop';
 
-export type ProjectTab = 'overview' | 'claude' | 'git' | 'history' | 'files';
+export type ProjectTab = 'overview' | 'claude' | 'git' | 'history' | 'github' | 'files';
 export type ClaudeSection =
   | 'summary'
   | 'instructions'
@@ -31,6 +31,11 @@ export type Route =
       template?: string;
     }
   | { view: 'timeline' }
+  | {
+      view: 'github';
+      /** `dono/nome`; sem ele, a tela mostra a conta. */
+      repository?: string;
+    }
   | { view: 'directories' }
   | { view: 'settings' };
 
