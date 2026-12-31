@@ -1,15 +1,10 @@
 package dev.aiworkspace.resource;
 
+import dev.aiworkspace.github.GitHubApi;
+import dev.aiworkspace.github.GitHubToken;
 import dev.aiworkspace.shared.ApiException;
 import dev.aiworkspace.shared.Hashes;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -18,18 +13,14 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Lê repositórios públicos em um commit fixo. Sem conta, sem redirecionamento e sem ZIP: cada
- * arquivo é pedido pelo commit e conferido com o hash que o Git registrou.
+ * Lê repositórios em um commit fixo, sem ZIP: cada arquivo é pedido pelo commit e conferido com o
+ * hash que o Git registrou. Repositórios privados exigem a conta conectada.
  */
 @Component
 class GitHubClient {
@@ -44,24 +35,12 @@ class GitHubClient {
 
     private record Tree(List<TreeEntry> tree, boolean truncated) {}
 
-    private record Answer(int status, byte[] body, String remaining) {}
-
-    private final HttpClient http =
-            HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.NEVER)
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build();
     private final JsonMapper json;
-    private final String api;
-    private final String raw;
+    private final GitHubApi api;
 
-    GitHubClient(
-            JsonMapper json,
-            @Value("${app.github-api:https://api.github.com}") String api,
-            @Value("${app.github-raw:https://raw.githubusercontent.com}") String raw) {
+    GitHubClient(JsonMapper json, GitHubApi api) {
         this.json = json;
         this.api = api;
-        this.raw = raw;
     }
 
     /**
@@ -104,11 +83,7 @@ class GitHubClient {
 
     /** Informações públicas, ou nulo se não vierem: são um complemento, não um requisito. */
     Repository repository(String owner, String repository) {
-        var answer =
-                get(
-                        api + "/repos/" + owner + "/" + repository,
-                        "application/vnd.github+json",
-                        1024 * 1024);
+        var answer = api.get("/repos/" + owner + "/" + repository, GitHubApi.JSON, 1024 * 1024);
         try {
             return answer.status() == 200
                     ? json.readValue(answer.body(), RawRepository.class).toRepository()
@@ -136,33 +111,32 @@ class GitHubClient {
 
     private List<Repository> search(String query) {
         var answer =
-                get(
-                        api + "/search/repositories?per_page=30&q=" + encode(query),
-                        "application/vnd.github+json",
+                api.get(
+                        "/search/repositories?per_page=30&q=" + GitHubApi.encode(query),
+                        GitHubApi.JSON,
                         5 * 1024 * 1024);
         if (answer.status() != 200) {
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
         try {
             return json.readValue(answer.body(), SearchResult.class).items().stream()
                     .map(RawRepository::toRepository)
                     .toList();
         } catch (JacksonException e) {
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
     }
 
     /** SHA do commit, ou nulo se a referência não existe. */
     String findCommit(String owner, String repository, String reference) {
         var answer =
-                get(
-                        api
-                                + "/repos/"
+                api.get(
+                        "/repos/"
                                 + owner
                                 + "/"
                                 + repository
                                 + "/commits/"
-                                + encode(reference),
+                                + GitHubApi.encodePath(reference),
                         "application/vnd.github.sha",
                         1024);
         if (answer.status() == 404 || answer.status() == 422) {
@@ -170,26 +144,25 @@ class GitHubClient {
         }
         var sha = new String(answer.body(), StandardCharsets.UTF_8).strip();
         if (answer.status() != 200 || !sha.matches("[0-9a-f]{40}")) {
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
         return sha;
     }
 
     List<TreeEntry> tree(String owner, String repository, String commit) {
         var answer =
-                get(
-                        api
-                                + "/repos/"
+                api.get(
+                        "/repos/"
                                 + owner
                                 + "/"
                                 + repository
                                 + "/git/trees/"
                                 + commit
                                 + "?recursive=1",
-                        "application/vnd.github+json",
+                        GitHubApi.JSON,
                         MAX_TREE_BYTES);
         if (answer.status() != 200) {
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
         try {
             var tree = json.readValue(answer.body(), Tree.class);
@@ -203,12 +176,13 @@ class GitHubClient {
                     .warn(
                             "Árvore do GitHub em formato inesperado: {}",
                             e.getClass().getSimpleName());
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
     }
 
     /** Baixa em paralelo, na ordem pedida, e confere cada arquivo com a árvore do commit. */
     List<byte[]> download(String owner, String repository, String commit, List<TreeEntry> entries) {
+        var token = GitHubToken.current();
         var permits = new Semaphore(PARALLEL_DOWNLOADS);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var tasks = new ArrayList<Future<byte[]>>();
@@ -217,7 +191,7 @@ class GitHubClient {
                         executor.submit(() -> {
                             permits.acquire();
                             try {
-                                return download(owner, repository, commit, entry);
+                                return download(owner, repository, commit, entry, token);
                             } finally {
                                 permits.release();
                             }
@@ -229,18 +203,35 @@ class GitHubClient {
             }
             return contents;
         } catch (ExecutionException e) {
-            throw e.getCause() instanceof ApiException known ? known : unexpected();
+            throw e.getCause() instanceof ApiException known ? known : GitHubApi.unexpected();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
     }
 
-    private byte[] download(String owner, String repository, String commit, TreeEntry entry) {
-        var url = raw + "/" + owner + "/" + repository + "/" + commit + "/" + encode(entry.path());
-        var answer = get(url, "*/*", entry.size().intValue());
+    private byte[] download(
+            String owner, String repository, String commit, TreeEntry entry, String token) {
+        // Com conta, o repositório pode ser privado: o conteúdo vem da API oficial de blobs.
+        var answer =
+                token == null
+                        ? api.raw(
+                                "/"
+                                        + owner
+                                        + "/"
+                                        + repository
+                                        + "/"
+                                        + commit
+                                        + "/"
+                                        + GitHubApi.encodePath(entry.path()),
+                                entry.size().intValue())
+                        : api.get(
+                                "/repos/" + owner + "/" + repository + "/git/blobs/" + entry.sha(),
+                                "application/vnd.github.raw+json",
+                                entry.size().intValue(),
+                                token);
         if (answer.status() != 200) {
-            throw unexpected();
+            throw GitHubApi.unexpected();
         }
         if (!blobSha(answer.body()).equals(entry.sha())) {
             throw ApiException.rejected(
@@ -255,55 +246,5 @@ class GitHubClient {
         var digest = Hashes.digest("SHA-1");
         digest.update(("blob " + content.length + "\0").getBytes(StandardCharsets.UTF_8));
         return HexFormat.of().formatHex(digest.digest(content));
-    }
-
-    private Answer get(String url, String accept, int maxBytes) {
-        var request =
-                HttpRequest.newBuilder(URI.create(url))
-                        .timeout(Duration.ofSeconds(30))
-                        .header("Accept", accept)
-                        .header("User-Agent", "ai-workspace")
-                        .build();
-        try {
-            var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            var remaining = response.headers().firstValue("X-RateLimit-Remaining").orElse("");
-            try (var body = response.body()) {
-                var status = response.statusCode();
-                if (status == 429 || (status == 403 && remaining.equals("0"))) {
-                    throw new ApiException(
-                            HttpStatus.TOO_MANY_REQUESTS,
-                            "RATE_LIMITED",
-                            "O GitHub limita consultas sem conta: 60 por hora, e 10 pesquisas por minuto."
-                                    + " Tente mais tarde.");
-                }
-                var bytes = body.readNBytes(maxBytes + 1);
-                if (bytes.length > maxBytes && status == 200) {
-                    throw ApiException.rejected(
-                            "TOO_LARGE", "A resposta do GitHub é grande demais.");
-                }
-                return new Answer(status, bytes, remaining);
-            }
-        } catch (IOException e) {
-            throw new ApiException(
-                    HttpStatus.BAD_GATEWAY,
-                    "OFFLINE",
-                    "Não foi possível falar com o GitHub. Verifique a conexão e tente de novo.");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw unexpected();
-        }
-    }
-
-    private static String encode(String path) {
-        return Stream.of(path.split("/"))
-                .map(part -> URLEncoder.encode(part, StandardCharsets.UTF_8).replace("+", "%20"))
-                .collect(Collectors.joining("/"));
-    }
-
-    private static ApiException unexpected() {
-        return new ApiException(
-                HttpStatus.BAD_GATEWAY,
-                "GITHUB_FAILED",
-                "O GitHub não respondeu como esperado. Tente de novo.");
     }
 }

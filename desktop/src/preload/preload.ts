@@ -1,13 +1,15 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { channels, type BackendState, type DesktopBridge } from '../shared/bridge';
+import { channels, type DesktopBridge } from '../shared/bridge';
+
+function listen<T>(channel: string, listener: (state: T) => void): () => void {
+  const handler = (_event: IpcRendererEvent, state: T) => listener(state);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.off(channel, handler);
+}
 
 const bridge: DesktopBridge = {
   getBackendState: () => ipcRenderer.invoke(channels.getBackendState),
-  onBackendState: (listener) => {
-    const handler = (_event: IpcRendererEvent, state: BackendState) => listener(state);
-    ipcRenderer.on(channels.backendState, handler);
-    return () => ipcRenderer.off(channels.backendState, handler);
-  },
+  onBackendState: (listener) => listen(channels.backendState, listener),
   restartBackend: () => ipcRenderer.invoke(channels.restartBackend),
   addProject: () => ipcRenderer.invoke(channels.addProject),
   addDirectory: () => ipcRenderer.invoke(channels.addDirectory),
@@ -23,6 +25,11 @@ const bridge: DesktopBridge = {
   importTemplate: () => ipcRenderer.invoke(channels.importTemplate),
   getPrograms: () => ipcRenderer.invoke(channels.getPrograms),
   openProject: (projectId, program) => ipcRenderer.invoke(channels.openProject, projectId, program),
+  getGitHub: () => ipcRenderer.invoke(channels.getGitHub),
+  onGitHub: (listener) => listen(channels.gitHub, listener),
+  connectGitHub: (clientId) => ipcRenderer.invoke(channels.connectGitHub, clientId),
+  cancelGitHub: () => ipcRenderer.invoke(channels.cancelGitHub),
+  disconnectGitHub: () => ipcRenderer.invoke(channels.disconnectGitHub),
   openGitHub: (url) => ipcRenderer.invoke(channels.openGitHub, url),
   openLogs: () => ipcRenderer.invoke(channels.openLogs),
 };

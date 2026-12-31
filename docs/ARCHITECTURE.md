@@ -46,7 +46,7 @@ Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) `instructions` (CLAUDE.md) `skill` (Skills, inspeção e importação), `git` (consultas) e `history` (linha do tempo). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) `instructions` (CLAUDE.md) `skill` (Skills, inspeção e importação), `git` (consultas) `history` (linha do tempo) e `github` (consultas à API do GitHub). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 
@@ -63,7 +63,7 @@ endereço ─► commit ─► árvore ─► arquivos (SHA-1 conferido) ─► 
              api.github.com        raw.githubusercontent.com      memória do backend
 ```
 
-São de 2 a 5 consultas à API, dentro do limite de 60 por hora sem conta; os arquivos não contam. `AIW_GITHUB_URL` troca o GitHub por um falso, só no desenvolvimento.
+São de 2 a 5 consultas à API, dentro do limite de 60 por hora sem conta; os arquivos não contam. Com conta, os arquivos vêm pela API, para alcançar repositórios privados. `AIW_GITHUB_URL` troca o GitHub por um falso, só no desenvolvimento.
 
 ## Conjunto de alterações
 
@@ -88,6 +88,15 @@ O ambiente de um projeto é lido como uma lista de peças (`EnvironmentItem`): t
 | Ajuste, servidor MCP | Nome | Trecho do JSON |
 
 O template é guardado e exportado no mesmo formato: `{ "format": "ai-workspace-template", "version": 1, "name", "description", "items" }`.
+
+## GitHub
+
+```text
+interface ─► app:// ─► processo principal ─► backend ─► api.github.com
+                       anexa o token         GitHubToken (uma requisição)
+```
+
+`GitHubAccount`, no processo principal, faz o login por código, guarda o token cifrado e o renova. No backend, `GitHubApi` é o único que fala com a API: limites, cache condicional (ETag) e erros. `GitHubService` converte as respostas em listas do mesmo formato. A importação de Skills usa o mesmo `GitHubApi`.
 
 ## Git e linha do tempo
 

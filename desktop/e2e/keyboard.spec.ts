@@ -19,10 +19,10 @@ test('na janela mínima, só com o teclado, nada é cortado e o foco não se per
   );
 
   await page.getByRole('tab', { name: 'Visão geral' }).focus();
-  for (const name of ['Claude Code', 'Git', 'Histórico', 'Arquivos', 'Visão geral']) {
+  for (const name of ['Claude Code', 'Git', 'Histórico', 'GitHub', 'Arquivos', 'Visão geral']) {
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name })).toBeFocused();
-    await expect(page.getByRole('tab', { name })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('tab', { name, exact: true })).toBeFocused();
+    await expect(page.getByRole('tab', { name, exact: true })).toBeInViewport({ ratio: 1 });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

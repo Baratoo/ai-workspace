@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.5.0]
+
+Ainda não publicada.
+
+### Adicionado
+
+- Conta do GitHub conectada por código no navegador, com um GitHub App do próprio usuário e permissões só de leitura. O acesso fica cifrado neste computador e é renovado sozinho.
+- Repositórios, Pull Requests com verificações, issues, commits, branches, releases e execuções do Actions, com páginas e o limite de consultas à vista.
+- Aba GitHub em cada projeto, ligada pelo endereço remoto do Git. Repositórios públicos funcionam sem conta.
+- Importar e atualizar Skills de repositórios privados, e procurar dentro dos arquivos `SKILL.md`.
+
 ## [0.4.0]
 
 Ainda não publicada.

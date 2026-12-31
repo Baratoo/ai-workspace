@@ -68,6 +68,12 @@ export interface McpRequest {
   fields?: Record<string, unknown>;
 }
 
+/** Conta do GitHub. O token nunca faz parte do que a interface recebe. */
+export type GitHubState =
+  | { status: 'disconnected'; clientId: string | null; message: string | null }
+  | { status: 'pending'; userCode: string; expiresAt: string }
+  | { status: 'connected'; login: string; clientId: string };
+
 export const programs = ['explorer', 'terminal', 'vscode', 'intellij'] as const;
 export type Program = (typeof programs)[number];
 
@@ -100,6 +106,13 @@ export interface DesktopBridge {
   getPrograms(): Promise<Program[]>;
   /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
   openProject(projectId: string, program: Program): Promise<string | undefined>;
+  getGitHub(): Promise<GitHubState>;
+  onGitHub(listener: (state: GitHubState) => void): () => void;
+  /** Pede o código de login; o andamento chega por `onGitHub`. */
+  connectGitHub(clientId: string): Promise<void>;
+  cancelGitHub(): Promise<void>;
+  /** Apaga o acesso guardado neste computador. */
+  disconnectGitHub(): Promise<void>;
   /** Abre no navegador uma página do GitHub; qualquer outro endereço é ignorado. */
   openGitHub(url: string): Promise<void>;
   openLogs(): Promise<void>;
@@ -122,6 +135,11 @@ export const channels = {
   importTemplate: 'template:import',
   getPrograms: 'project:programs',
   openProject: 'project:open',
+  getGitHub: 'github:get-state',
+  gitHub: 'github:state',
+  connectGitHub: 'github:connect',
+  cancelGitHub: 'github:cancel',
+  disconnectGitHub: 'github:disconnect',
   openGitHub: 'github:open',
   openLogs: 'logs:open',
 } as const;

@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  net,
   nativeTheme,
   protocol,
   session,
@@ -30,6 +31,7 @@ import {
   statusLines,
 } from './claude-command';
 import { claudePaths } from './claude-paths';
+import { GitHubAccount } from './github-account';
 import { createLog } from './log';
 import { Preferences } from './preferences';
 import { isGitHubUrl } from './github-url';
@@ -80,6 +82,22 @@ async function run(): Promise<void> {
     onState: (state) => mainWindow()?.webContents.send(channels.backendState, state),
   });
 
+  // Só no desenvolvimento: os testes usam um GitHub falso.
+  const githubUrl = app.isPackaged ? undefined : process.env['AIW_GITHUB_URL'];
+  const github = new GitHubAccount({
+    secret: new SecretFile(join(app.getPath('userData'), 'github-token'), log),
+    clientId: {
+      get: () => preferences.githubClientId,
+      set: (value) => preferences.setGithubClientId(value),
+    },
+    // A rede do Electron respeita o proxy e os certificados do sistema.
+    fetch: (url, init) => net.fetch(url, init),
+    log,
+    onState: (state) => mainWindow()?.webContents.send(channels.gitHub, state),
+    loginUrl: githubUrl,
+    apiUrl: githubUrl,
+  });
+
   let stopped = false;
   app.on('before-quit', (event) => {
     if (stopped) return;
@@ -127,6 +145,7 @@ async function run(): Promise<void> {
     'app',
     createAppProtocolHandler({
       callApi: (path, init) => backend.fetch(path, init),
+      githubToken: () => github.token(),
       ...(devServer
         ? {
             assets: (url) => fetch(devServer + url.pathname + url.search),
@@ -182,6 +201,10 @@ async function run(): Promise<void> {
     nativeTheme.themeSource = preferences.setTheme(theme);
     return preferences.theme;
   });
+  handle(channels.getGitHub, () => github.state);
+  handle(channels.connectGitHub, (clientId) => github.connect(clientId));
+  handle(channels.cancelGitHub, () => github.cancel());
+  handle(channels.disconnectGitHub, () => github.disconnect());
   handle(channels.openGitHub, async (url) => {
     if (isGitHubUrl(url)) await shell.openExternal(url);
   });
@@ -197,6 +220,7 @@ async function run(): Promise<void> {
     // Sem a chave o serviço não abre, e a interface explica: melhor que guardar versões às claras.
     log(`chave de dados: ${(error as Error).message}`);
   }
+  await github.load().catch((error: Error) => log(`github: ${error.message}`));
   backend.start();
   await createWindow().loadURL(`${APP_ORIGIN}/`);
 }

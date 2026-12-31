@@ -87,3 +87,12 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 - Política da organização: a primeira fonte vale sozinha, nesta ordem: servidor, registro `HKLM`, arquivos, registro `HKCU`. A organização pode optar pela soma.
 - Skills e subagents são lidos das pastas acima até a raiz do repositório; em subagents, vale o mais próximo.
 - Prova com o Claude Code 2.1.358, em configuração isolada e sem conta: Skill, subagent, hook e servidor MCP nos formatos que o aplicativo grava foram reconhecidos ao iniciar uma sessão; `add-json` e `remove` funcionaram pelo aplicativo.
+
+## GitHub App (confirmado em 31/12/2026)
+
+- Login por código: `POST /login/device/code` e, no intervalo pedido, `POST /login/oauth/access_token`. `slow_down` soma 5 segundos ao intervalo. <https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app>
+- `scope=offline_access` pede um token que vence, mesmo que o App não exija. O token vale 8 horas e o de renovação, 6 meses; renovar dispensa o segredo quando o login foi por código. <https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens>
+- O cadastro aceita campos e permissões pela URL, menos o *Device Flow*, que é marcado à mão. <https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-using-url-parameters>
+- Resposta 304 a uma consulta condicional autenticada não gasta o limite. <https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api>
+- Client ID desconhecido recebe HTTP 404 ao pedir o código (prova real).
+- A lista de issues da API inclui os Pull Requests; o aplicativo os retira, e uma página pode vir com menos itens.

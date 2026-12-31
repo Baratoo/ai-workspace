@@ -54,3 +54,8 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 à 30, do MVP; da 31
 | 48 | Hooks e permissões são levados um a um | Somam ao que o destino tem, sem trocar listas inteiras | Copiar o `settings.json` |
 | 49 | Em conflito, manter o que existe; o backend recusa substituir sem pedido explícito | O usuário não perde nada por distração, nem se o projeto mudar entre a tela e a confirmação | Substituir por padrão |
 | 50 | Só textos em templates | Quem recebe precisa conseguir ler tudo | Binários em Base64 |
+| 51 | GitHub App do próprio usuário, por *device flow* | Permissões só de leitura e por repositório, sem segredo no aplicativo | OAuth App, cujo acesso a privados inclui escrita; token pessoal colado |
+| 52 | O token fica no processo principal e vai ao backend só no cabeçalho das rotas que consultam o GitHub | A interface, o banco e os logs nunca o veem | Entregar o token ao backend na abertura |
+| 53 | Todas as listas do GitHub no mesmo formato (`Entry`) | Seis consultas, uma só tela | Um tipo e uma tela para cada |
+| 54 | Desconectar apaga o acesso local; revogar é feito no GitHub | Revogar pela API exige o segredo do App | Guardar o segredo |
+| 55 | Sem renovação automática das listas | O limite de consultas é do usuário | Consultar de tempos em tempos |

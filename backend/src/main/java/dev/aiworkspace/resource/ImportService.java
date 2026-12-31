@@ -247,7 +247,7 @@ class ImportService {
             }
         }
         throw ApiException.notFound(
-                "Repositório ou branch não encontrado. Repositórios privados não são aceitos.");
+                "Repositório ou branch não encontrado. Se for privado, conecte a conta do GitHub.");
     }
 
     /** Só Skills do GitHub têm origem acompanhada, para oferecer atualizações. */
