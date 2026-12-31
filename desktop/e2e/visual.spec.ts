@@ -108,6 +108,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await audit()).toEqual([]);
     await capture('pastas');
 
+    await page.getByRole('button', { name: 'Linha do tempo' }).click();
+    await expect(page.getByRole('combobox', { name: 'Período' })).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('linha-do-tempo');
+
     await page.getByRole('button', { name: 'Biblioteca' }).click();
     await expect(page.getByRole('heading', { name: /Pessoal/ })).toBeVisible();
     await expect(page.getByText('Ferramentas liberadas sem pedir confirmação')).toBeVisible();

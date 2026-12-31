@@ -22,7 +22,107 @@ export interface GitStatus {
   branch: string | null;
   commit: string | null;
   changes: number;
+  files: PendingFile[];
+  /** Branch remota acompanhada. */
+  upstream: string | null;
+  /** Contagens conforme o último fetch; o aplicativo não consulta a rede. */
+  ahead: number;
+  behind: number;
+  lastFetch: string | null;
   message: string | null;
+}
+
+export interface PendingFile {
+  kind: 'ADDED' | 'MODIFIED' | 'DELETED' | 'UNTRACKED' | 'CONFLICT';
+  path: string;
+  staged: boolean;
+}
+
+/** Caminhos relativos ao repositório. `oldPath` só existe em renomeações. */
+export interface ChangedFile {
+  change: 'ADDED' | 'MODIFIED' | 'DELETED' | 'RENAMED';
+  path: string;
+  oldPath: string | null;
+}
+
+export interface Commit {
+  hash: string;
+  parents: string[];
+  author: string;
+  email: string;
+  date: string;
+  subject: string;
+  body: string;
+  files: ChangedFile[] | null;
+}
+
+export interface GitOverview {
+  branches: {
+    name: string;
+    remote: boolean;
+    current: boolean;
+    commit: string;
+    upstream: string | null;
+    date: string | null;
+  }[];
+  remotes: { name: string; url: string }[];
+  unpushed: Commit[];
+}
+
+export interface FileVersions {
+  before: string | null;
+  after: string | null;
+  readable: boolean;
+}
+
+export type AiChangeKind =
+  | 'INSTRUCTIONS'
+  | 'SKILL'
+  | 'AGENT'
+  | 'RULE'
+  | 'COMMAND'
+  | 'HOOK'
+  | 'PERMISSION'
+  | 'SETTING'
+  | 'MCP'
+  | 'OTHER';
+
+/** Uma mudança no ambiente de IA, em termos do Claude Code e não de arquivos. */
+export interface AiChange {
+  kind: AiChangeKind;
+  action: 'ADDED' | 'MODIFIED' | 'REMOVED';
+  name: string;
+  details: string[];
+  files: string[];
+}
+
+export interface TimelineEntry {
+  type: 'COMMIT' | 'OPERATION' | 'LOCAL';
+  projectId: string | null;
+  projectName: string | null;
+  at: string;
+  title: string | null;
+  author: string | null;
+  commit: string | null;
+  operationId: string | null;
+  undone: boolean;
+  localId: number | null;
+  changes: AiChange[];
+}
+
+export interface Timeline {
+  entries: TimelineEntry[];
+  more: boolean;
+  problems: string[];
+}
+
+export interface TimelineFilter {
+  projectId?: string;
+  from?: string;
+  before?: string;
+  kinds?: AiChangeKind[];
+  /** Inclui commits que não tocam no ambiente de IA. */
+  code?: boolean;
 }
 
 export interface DirectoryEntry {
@@ -234,6 +334,16 @@ const PROJECTS = '/api/projects';
 const instructions = (projectId: string, key = '') =>
   `${PROJECTS}/${projectId}/instructions${key && `/${key}`}`;
 
+/** Monta a consulta só com o que tem valor. */
+function query(parameters: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(parameters)) {
+    if (value !== null && value !== undefined && value !== false) search.set(name, String(value));
+  }
+  const text = search.toString();
+  return text && `?${text}`;
+}
+
 const RESOURCES = '/api/resources';
 const refQuery = ({ kind, scope, projectId, path }: ResourceRef) =>
   new URLSearchParams({ kind, scope, path, ...(projectId !== null && { projectId }) }).toString();
@@ -258,6 +368,26 @@ export const api = {
   projects: () => get<Project[]>(PROJECTS),
   removeProject: (id: string) => remove(`${PROJECTS}/${id}`),
   git: (id: string) => get<GitStatus>(`${PROJECTS}/${id}/git`),
+  gitOverview: (id: string) => get<GitOverview>(`${PROJECTS}/${id}/git/overview`),
+  gitLog: (
+    id: string,
+    options: { branch?: string; path?: string; skip?: number; limit?: number },
+  ) => get<Commit[]>(`${PROJECTS}/${id}/git/log${query(options)}`),
+  gitCommit: (id: string, hash: string) =>
+    get<Commit>(`${PROJECTS}/${id}/git/commit${query({ hash })}`),
+  gitCompare: (id: string, from: string, to: string) =>
+    get<ChangedFile[]>(`${PROJECTS}/${id}/git/compare${query({ from, to })}`),
+  /** Sem `from`, o arquivo não existia; sem `to`, vale a versão do disco. */
+  gitFile: (
+    id: string,
+    file: { from: string | null; to: string | null; path: string; oldPath?: string | null },
+  ) => get<FileVersions>(`${PROJECTS}/${id}/git/file${query(file)}`),
+  timeline: ({ kinds, ...filter }: TimelineFilter) =>
+    get<Timeline>(`/api/timeline${query({ ...filter, kinds: kinds?.join(',') || null })}`),
+  localVersions: (id: number) => get<FileVersions>(`/api/timeline/local/${id}`),
+  operationFiles: (id: string) => get<ChangePreview['files']>(`/api/operations/${id}/files`),
+  compareEnvironment: (id: string, from: string, to: string) =>
+    get<AiChange[]>(`${PROJECTS}/${id}/history/compare${query({ from, to })}`),
   inventory: (id: string) => get<Inventory>(`${PROJECTS}/${id}/inventory`),
   instructions: (projectId: string) => get<InstructionsSummary[]>(instructions(projectId)),
   openInstructions: (projectId: string, key: string) =>

@@ -14,6 +14,8 @@ Ainda não publicada.
 - Fontes de Skills: repositórios guardados, pesquisa no GitHub e importação de pasta local.
 - Revisão das diferenças antes de gravar qualquer recurso, com desfazer.
 - Escolha do tema e botão de voltar.
+- Git de cada projeto: commits, diferenças, comparação, branches, remotos, envio pendente e histórico de um arquivo.
+- Linha do tempo com a evolução do ambiente de IA de todos os projetos, inclusive do que não está no Git, com filtros e desfazer.
 
 ### Alterado
 

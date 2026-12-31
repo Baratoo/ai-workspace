@@ -32,7 +32,11 @@ class GitRepositoryInspector {
         this.git = git;
     }
 
-    record Safe(Path gitDirectory, Path workTree, Map<String, String> overrides) {}
+    record Safe(
+            Path gitDirectory,
+            Path workTree,
+            Map<String, String> overrides,
+            Map<String, String> remotes) {}
 
     static final class Refused extends Exception {
         Refused(String message) {
@@ -69,14 +73,24 @@ class GitRepositoryInspector {
             requireLocal(line);
         }
 
+        var remotes = new LinkedHashMap<String, String>();
         var overrides = new LinkedHashMap<String, String>();
         overrides.put("core.fsmonitor", "false");
+        // log e diff: nada de verificar assinatura, colorir ou entrar em submódulos.
+        overrides.put("log.showSignature", "false");
+        overrides.put("diff.external", "");
+        overrides.put("diff.submodule", "short");
+        overrides.put("diff.ignoreSubmodules", "all");
+        overrides.put("core.quotePath", "false");
+        overrides.put("color.ui", "false");
+        overrides.put("i18n.logOutputEncoding", "UTF-8");
         overrides.put("core.hooksPath", gitDirectory.resolve("aiw-sem-hooks").toString());
         for (var file :
                 List.of(common.resolve("config"), gitDirectory.resolve("config.worktree"))) {
             if (Files.exists(file)) {
                 for (var entry : read(List.of("--file", file.toString(), "--no-includes"))) {
                     requireHarmless(entry);
+                    collectRemote(entry, remotes);
                     neutralizeFilter(entry.key(), overrides);
                 }
             }
@@ -84,7 +98,18 @@ class GitRepositoryInspector {
         for (var entry : read(List.of("--includes"))) { // do usuário e do sistema
             neutralizeFilter(entry.key(), overrides);
         }
-        return new Safe(gitDirectory, workTree, overrides);
+        return new Safe(gitDirectory, workTree, overrides, remotes);
+    }
+
+    /** Endereço sem usuário nem senha. */
+    private static void collectRemote(Entry entry, Map<String, String> remotes) {
+        var key = entry.key();
+        if (key.regionMatches(true, 0, "remote.", 0, 7)
+                && key.toLowerCase(Locale.ROOT).endsWith(".url")) {
+            remotes.putIfAbsent(
+                    key.substring(7, key.length() - 4),
+                    entry.value().replaceFirst("(?i)^([a-z][a-z0-9+.-]*://)[^/@]*@", "$1"));
+        }
     }
 
     private record Entry(String key, String value) {}

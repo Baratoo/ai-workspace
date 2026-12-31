@@ -2,6 +2,8 @@ import { useNavigation, type ProjectTab } from '@/app/navigation';
 import { ConfirmAction } from '@/components/ui/confirm-action';
 import { EmptyState } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
+import { GitTab } from '@/features/git/GitTab';
+import { HistoryTab } from '@/features/timeline/HistoryTab';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
 import { ClaudeTab } from './ClaudeTab';
@@ -11,6 +13,8 @@ import { ProjectOverview } from './ProjectOverview';
 const tabs: { id: ProjectTab; label: string }[] = [
   { id: 'overview', label: 'Visão geral' },
   { id: 'claude', label: 'Claude Code' },
+  { id: 'git', label: 'Git' },
+  { id: 'history', label: 'Histórico' },
   { id: 'files', label: 'Arquivos' },
 ];
 
@@ -49,6 +53,8 @@ export function ProjectDetails({
         >
           {tab === 'overview' && <ProjectOverview project={project} remove={remove} />}
           {tab === 'claude' && <ClaudeTab projectId={project.id} />}
+          {tab === 'git' && <GitTab projectId={project.id} />}
+          {tab === 'history' && <HistoryTab projectId={project.id} />}
           {tab === 'files' && <ProjectFiles project={project} />}
         </Tabs>
       ) : (

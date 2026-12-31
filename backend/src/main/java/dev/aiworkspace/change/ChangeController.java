@@ -1,6 +1,7 @@
 package dev.aiworkspace.change;
 
 import dev.aiworkspace.change.ChangeService.Preview;
+import dev.aiworkspace.change.ChangeService.PreviewFile;
 import dev.aiworkspace.change.OperationRepository.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -31,6 +32,11 @@ class ChangeController {
     @PostMapping("/api/operations/{id}/undo")
     Preview planUndo(@PathVariable String id) {
         return changes.planUndo(id);
+    }
+
+    @GetMapping("/api/operations/{id}/files")
+    List<PreviewFile> files(@PathVariable String id) {
+        return changes.files(id);
     }
 
     @GetMapping("/api/operations")

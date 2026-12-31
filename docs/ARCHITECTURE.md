@@ -46,7 +46,7 @@ Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) `instructions` (CLAUDE.md) `skill` (Skills, inspeção e importação) e `git` (branch e pendências). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) `instructions` (CLAUDE.md) `skill` (Skills, inspeção e importação), `git` (consultas) e `history` (linha do tempo). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 
@@ -75,3 +75,15 @@ pedido ─► prévia com diferenças ─► confirmação ─► cofre cifrado 
 Cada módulo monta um `Draft` com o conteúdo de antes e de depois; `ChangeService` cuida do resto. `ChangeListener` mantém registros próprios em dia, como a origem de uma Skill, inclusive ao desfazer. As mil operações mais recentes ficam guardadas.
 
 `userData/data-key` tem a chave, cifrada pelo Windows. Sem ela o serviço não abre.
+
+## Git e linha do tempo
+
+`GitReader` faz as consultas ao histórico; `GitService` monta as telas. A linha do tempo une três fontes, sem copiar uma na outra:
+
+| Fonte | O que traz |
+|---|---|
+| Git | Commits, com as mudanças do ambiente de IA descritas por `EnvironmentDiff` e `ConfigDiff` |
+| `operation` | O que o aplicativo gravou, com desfazer |
+| `observation` | Arquivos fora do Git: `CLAUDE.local.md`, `settings.local.json`, `~/.claude` e projetos sem repositório |
+
+Limites do registro local: 50 versões por arquivo e 50 MB no total. Quem guarda conteúdo em `objects/` implementa `ObjectReferences`.

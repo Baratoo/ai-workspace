@@ -19,7 +19,7 @@ test('na janela mínima, só com o teclado, nada é cortado e o foco não se per
   );
 
   await page.getByRole('tab', { name: 'Visão geral' }).focus();
-  for (const name of ['Claude Code', 'Arquivos', 'Visão geral']) {
+  for (const name of ['Claude Code', 'Git', 'Histórico', 'Arquivos', 'Visão geral']) {
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab', { name })).toBeFocused();
     await expect(page.getByRole('tab', { name })).toBeInViewport({ ratio: 1 });

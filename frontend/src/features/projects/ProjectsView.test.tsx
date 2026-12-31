@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
 import type { GitStatus } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
-import { directory, fakeBackend, fakeDesktop, problem, project, renderAt } from '@/test-utils';
+import {
+  directory,
+  fakeBackend,
+  fakeDesktop,
+  gitStatus,
+  problem,
+  project,
+  renderAt,
+} from '@/test-utils';
 import { ProjectsView } from './ProjectsView';
 
 let projects: Project[];
@@ -19,7 +27,7 @@ const candidate = (path: string, isAdded = false) => ({
 });
 
 beforeEach(() => {
-  git = { state: 'OK', branch: 'main', commit: 'abc', changes: 2, message: null };
+  git = gitStatus({ changes: 2 });
   projects = [project('p1', 'E:\\Projetos\\erp')];
   desktop = fakeDesktop().desktop;
   fakeBackend({
@@ -158,13 +166,7 @@ it('mostra branch e pendências na lista e na visão geral', async () => {
 });
 
 it('explica por que um repositório não foi consultado', async () => {
-  git = {
-    state: 'REFUSED',
-    branch: null,
-    commit: null,
-    changes: 0,
-    message: 'Aponta para a rede.',
-  };
+  git = gitStatus({ state: 'REFUSED', branch: null, commit: null, message: 'Aponta para a rede.' });
   renderAt(<ProjectsView />);
   expect(await screen.findByText('Não consultado. Aponta para a rede.')).toBeVisible();
 });

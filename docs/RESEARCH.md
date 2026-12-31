@@ -70,6 +70,7 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 - No Jackson 3, `boolean` primitivo ausente no JSON é erro; use `Boolean` em campos opcionais.
 - Em desenvolvimento, o React inscreve efeitos duas vezes: uma consulta atrasada da primeira inscrição podia apagar o aviso de falha do serviço.
 - No Windows, `Process.descendants()` de um processo já encerrado pode devolver programas alheios, porque os números são reaproveitados: 40 de 1.061 execuções em um experimento local. Encerre descendentes só com o processo vivo.
+- `git log --since` ignora em silêncio datas depois de 2099; confira o período também fora do Git.
 - O Git só chama o filtro `clean` em `status` quando o arquivo tem o mesmo tamanho e data diferente. Sem isso, um teste de filtro hostil passa sem provar nada.
 - Na árvore do GitHub, pastas vêm sem `size`; o Jackson 3 recusa campo ausente em tipo primitivo. O teste com servidor falso só pegou isso depois da prova real.
 - `Path.toRealPath()` aceita `NUL` e `CON` como se fossem arquivos da pasta; é preciso recusar nomes de dispositivo.

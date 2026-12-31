@@ -14,7 +14,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 @Repository
-public class OperationRepository {
+public class OperationRepository implements ObjectReferences {
 
     private static final int KEEP = 1_000;
     private static final JsonMapper JSON = JsonMapper.shared();
@@ -123,7 +123,23 @@ public class OperationRepository {
                 .update();
     }
 
-    void trim() {
+    /**
+     * @param name nulo quando a operação apagou o arquivo
+     */
+    public record Written(String name) {}
+
+    /** O que a última operação deixou neste arquivo. */
+    public Optional<Written> lastWritten(String root, String path) {
+        return jdbc.sql(
+                        "SELECT f.after_object FROM operation_file f JOIN operation o ON o.id ="
+                                + " f.operation_id WHERE f.root = ? AND f.path = ?"
+                                + " ORDER BY o.sequence DESC LIMIT 1")
+                .params(root, path)
+                .query((rs, rowNum) -> new Written(rs.getString(1)))
+                .optional();
+    }
+
+    private void trim() {
         jdbc.sql(
                         "DELETE FROM operation WHERE sequence <="
                                 + " (SELECT max(sequence) FROM operation) - ?")
@@ -131,7 +147,9 @@ public class OperationRepository {
                 .update();
     }
 
-    Set<String> objects() {
+    @Override
+    public Set<String> objects() {
+        trim();
         return new HashSet<>(
                 jdbc.sql(
                                 "SELECT before_object FROM operation_file WHERE before_object IS NOT"

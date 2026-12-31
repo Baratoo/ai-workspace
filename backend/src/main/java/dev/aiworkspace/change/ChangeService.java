@@ -195,6 +195,19 @@ public class ChangeService {
                 operationId);
     }
 
+    /** Diferenças de uma operação já feita, como na prévia dela. */
+    List<PreviewFile> files(String operationId) {
+        return operations.files(operationId).stream()
+                .map(file ->
+                        preview(
+                                new FileChange(
+                                        file.root(),
+                                        file.path(),
+                                        load(file.before()),
+                                        load(file.after()))))
+                .toList();
+    }
+
     /** Registra algo que o aplicativo fez por outro caminho, sem conteúdo para desfazer. */
     public void record(Draft draft) {
         operations.insert(UUID.randomUUID().toString(), draft, List.of());

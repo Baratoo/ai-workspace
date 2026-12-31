@@ -41,6 +41,11 @@ public class ObjectStore {
         }
     }
 
+    /** Nome que o conteúdo teria, sem guardar. */
+    public String nameOf(byte[] content) {
+        return cipher.name(content);
+    }
+
     public byte[] get(String name) {
         try {
             if (!name.matches("[0-9a-f]{64}")) {
