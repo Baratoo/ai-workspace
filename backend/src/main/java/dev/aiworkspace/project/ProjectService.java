@@ -9,8 +9,10 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +48,23 @@ public class ProjectService {
     /** Pasta real do projeto, conferida contra a autorização a cada uso. */
     public Path root(String id) {
         return root(get(id));
+    }
+
+    public List<Project> all() {
+        return repository.findAll();
+    }
+
+    /** Pastas dos projetos cadastrados que existem agora. */
+    public Set<Path> roots() {
+        return repository.findAll().stream()
+                .flatMap(project -> {
+                    try {
+                        return Stream.of(root(project));
+                    } catch (ApiException e) {
+                        return Stream.empty();
+                    }
+                })
+                .collect(Collectors.toSet());
     }
 
     /** Pasta autorizada que contém o projeto; nada acima dela pode ser lido. */

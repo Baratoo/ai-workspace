@@ -4,6 +4,7 @@ import dev.aiworkspace.claude.ClaudeLocations;
 import dev.aiworkspace.project.ProjectService;
 import dev.aiworkspace.shared.ApiException;
 import dev.aiworkspace.shared.Hashes;
+import dev.aiworkspace.shared.TextDocument;
 import dev.aiworkspace.workspace.AuthorizedPathResolver;
 import dev.aiworkspace.workspace.FileBackups;
 import dev.aiworkspace.workspace.SafeWriter;

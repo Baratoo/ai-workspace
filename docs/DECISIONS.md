@@ -1,6 +1,6 @@
 # Decisões
 
-Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
+Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 à 30, do MVP; da 31 em diante, das versões seguintes.
 
 | # | Decisão | Motivo | Alternativa descartada |
 |---|---|---|---|
@@ -34,3 +34,10 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 | 28 | Só remover Skills instaladas pelo aplicativo | As outras podem não ter cópia em lugar nenhum | Remover qualquer uma |
 | 29 | Anular todos os filtros do Git, inclusive os do usuário (LFS) | Certeza de que `status` não executa nada | Confiar nos filtros globais: em troca, um arquivo LFS só tocado pode aparecer como pendente |
 | 30 | Recusar repositório com `include` na configuração ou com dados fora da pasta autorizada | Não dá para garantir o que seria lido | Consultar mesmo assim |
+| 31 | Toda gravação de recursos passa por `ChangeService` | Uma só implementação de prévia, tudo-ou-nada, desfazer e registro | Cada módulo com a sua |
+| 32 | Versões guardadas são cifradas, com chave protegida pelo Windows | `settings.json` e `.mcp.json` podem ter credenciais | Não guardar versões desses arquivos |
+| 33 | Skill deixa de aparecer por renomeação de pasta; `SKILL.md` é gravado por último e apagado primeiro | Mesmo efeito para o Claude Code, com um só mecanismo | Manter dois caminhos de gravação |
+| 34 | JSON e YAML editados no trecho, não reescritos | Preserva ordem, comentários e propriedades desconhecidas | Ler e gravar o objeto inteiro |
+| 35 | Permissão de alterar `~/.claude` separada da de ler | O efeito vale para todos os projetos | Uma permissão só |
+| 36 | Não integrar o skills.sh | A API oficial exige identidade da Vercel e o site bloqueia `/api/` a robôs | Usar a busca não documentada |
+| 37 | `overrides` para `tar`, `minimatch` e `semver` no empacotador | Zera 36 alertas; aprovado com instalação, duas atualizações e fuses | Esperar o `electron-builder` 27, ainda alfa |

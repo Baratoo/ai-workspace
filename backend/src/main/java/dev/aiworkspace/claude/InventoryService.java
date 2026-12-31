@@ -4,6 +4,7 @@ import dev.aiworkspace.claude.InventoryItem.Kind;
 import dev.aiworkspace.claude.InventoryItem.Status;
 import dev.aiworkspace.claude.SettingsReader.SettingsFile;
 import dev.aiworkspace.project.ProjectService;
+import dev.aiworkspace.shared.Redactor;
 import dev.aiworkspace.workspace.DirectoryEntry;
 import dev.aiworkspace.workspace.SafeReader;
 import java.nio.file.Path;

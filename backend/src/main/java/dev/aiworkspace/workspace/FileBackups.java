@@ -1,11 +1,13 @@
 package dev.aiworkspace.workspace;
 
 import dev.aiworkspace.shared.ApiException;
+import dev.aiworkspace.shared.DataCipher;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -20,10 +22,12 @@ public class FileBackups {
     static final int KEEP = 20;
 
     private final JdbcClient jdbc;
+    private final DataCipher cipher;
     private final Path folder;
 
-    FileBackups(JdbcClient jdbc, @Value("${app.data-dir}") Path dataDirectory) {
+    FileBackups(JdbcClient jdbc, DataCipher cipher, @Value("${app.data-dir}") Path dataDirectory) {
         this.jdbc = jdbc;
+        this.cipher = cipher;
         this.folder = dataDirectory.resolve("backups");
     }
 
@@ -33,7 +37,7 @@ public class FileBackups {
         var id = UUID.randomUUID().toString();
         try {
             Files.createDirectories(folder);
-            Files.write(folder.resolve(id), content, StandardOpenOption.CREATE_NEW);
+            Files.write(folder.resolve(id), cipher.encrypt(content), StandardOpenOption.CREATE_NEW);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -61,8 +65,10 @@ public class FileBackups {
     public byte[] read(Path file, String id) {
         var known = list(file).stream().filter(backup -> backup.id().equals(id)).findFirst();
         try {
-            return Files.readAllBytes(folder.resolve(known.orElseThrow(FileBackups::missing).id()));
-        } catch (IOException e) {
+            return cipher.decrypt(
+                    Files.readAllBytes(
+                            folder.resolve(known.orElseThrow(FileBackups::missing).id())));
+        } catch (IOException | GeneralSecurityException e) {
             throw missing();
         }
     }

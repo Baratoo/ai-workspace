@@ -19,7 +19,7 @@
 ## Ciclo de vida
 
 1. O Electron gera um token de 256 bits e inicia o Java com um ambiente mínimo.
-2. O token vai na primeira linha do stdin.
+2. O token vai na primeira linha do stdin e a chave dos dados, na segunda.
 3. O Spring sobe em `127.0.0.1`, em porta livre escolhida pelo sistema, e escreve `AIW_READY <porta>` no stdout.
 4. A interface, que já está aberta, recebe o estado `ready` por IPC e começa a consultar a API.
 5. Ao sair, o Electron fecha o stdin; o Spring encerra. Passados 5 s, o processo é finalizado à força.
@@ -38,7 +38,8 @@ Se o Electron cair, o sistema fecha o stdin e o backend termina sozinho. Se o ba
 
 - `ai-workspace.db`: SQLite em WAL, migrado pelo Flyway na inicialização.
 - `backups/`: versões anteriores dos arquivos gravados pelo aplicativo.
-- `removed-skills/`: cópias das Skills removidas pelo aplicativo.
+- `objects/`: conteúdo cifrado de antes e depois de cada operação.
+- `removed-skills/`: Skills removidas pela versão 0.1.
 - `logs/backend.log` e `logs/desktop.log`, com rotação.
 
 Desinstalar o aplicativo não apaga esses dados.
@@ -58,8 +59,19 @@ Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje
 ## Importação de Skills
 
 ```text
-endereço ─► commit ─► árvore ─► arquivos (SHA-1 conferido) ─► inspeção ─► confirmação ─► projeto
+endereço ─► commit ─► árvore ─► arquivos (SHA-1 conferido) ─► inspeção ─► confirmação ─► destino
              api.github.com        raw.githubusercontent.com      memória do backend
 ```
 
 São de 2 a 5 consultas à API, dentro do limite de 60 por hora sem conta; os arquivos não contam. `AIW_GITHUB_URL` troca o GitHub por um falso, só no desenvolvimento.
+
+## Conjunto de alterações
+
+```text
+pedido ─► prévia com diferenças ─► confirmação ─► cofre cifrado ─► arquivos ─► registro
+                                                                └─ falhou? volta ao que era
+```
+
+Cada módulo monta um `Draft` com o conteúdo de antes e de depois; `ChangeService` cuida do resto. `ChangeListener` mantém registros próprios em dia, como a origem de uma Skill, inclusive ao desfazer. As mil operações mais recentes ficam guardadas.
+
+`userData/data-key` tem a chave, cifrada pelo Windows. Sem ela o serviço não abre.

@@ -112,7 +112,8 @@ function database(userData, action) {
 async function exerciseModules(page, project) {
   const results = await page.evaluate(async (id) => {
     const call = async (path, method = 'GET', body) => {
-      const response = await fetch(`/api/projects/${id}${path}`, {
+      const url = path.startsWith('/api/') ? path : `/api/projects/${id}${path}`;
+      const response = await fetch(url, {
         method,
         ...(body && {
           headers: { 'Content-Type': 'application/json' },
@@ -120,6 +121,11 @@ async function exerciseModules(page, project) {
         }),
       });
       return { status: response.status, body: await response.json().catch(() => null) };
+    };
+    const create = async (kind, path, text) => {
+      const ref = { kind, scope: 'PROJECT', projectId: id, path };
+      const { body } = await call('/api/resources/create', 'POST', { ref, text });
+      return call(`/api/changes/${body.id}/apply`, 'POST', { fingerprint: body.fingerprint });
     };
     const opened = await call('/instructions/project');
     return {
@@ -129,7 +135,9 @@ async function exerciseModules(page, project) {
         baseHash: opened.body.hash,
       }),
       git: await call('/git'),
-      github: await call('/skill-imports', 'POST', {
+      created: await create('AGENT', 'novo.md', '---\nname: novo\ndescription: x\n---\n'),
+      github: await call('/api/imports', 'POST', {
+        kind: 'SKILL',
         url: 'https://github.com/anthropics/skills/tree/main/skills/webapp-testing',
       }),
     };
@@ -143,6 +151,9 @@ async function exerciseModules(page, project) {
   assert.equal(results.saved.status, 200);
   assert.equal(readFileSync(join(project, 'CLAUDE.md'), 'utf8'), 'novo\n');
   ok('CLAUDE.md gravado com backup');
+  assert.equal(results.created.status, 200, JSON.stringify(results.created));
+  assert.ok(existsSync(join(project, '.claude/agents/novo.md')));
+  ok('recurso criado pelo conjunto de alterações, com versões cifradas');
   assert.equal(results.git.body.state, 'UNAVAILABLE'); // o ambiente de teste não tem Git no PATH
   ok('sem Git, o aplicativo continua funcionando');
   // O limite anônimo do GitHub é por endereço de rede; ser limitado já prova que o HTTPS funciona.
@@ -168,7 +179,7 @@ try {
     await close(old);
     database(old.userData, (db) =>
       db
-        .prepare('INSERT INTO authorized_directory VALUES (?, ?, ?)')
+        .prepare('INSERT INTO authorized_directory (id, path, created_at) VALUES (?, ?, ?)')
         .run(directoryId, realpathSync.native(base), new Date().toISOString()),
     );
     install(installer);

@@ -4,8 +4,9 @@ import { DiffView } from '@/components/ui/diff-view';
 import { FocusedHeading } from '@/components/ui/focused-heading';
 import { ErrorMessage, Loaded } from '@/components/ui/feedback';
 import { api, ApiError, type InstructionsDocument } from '@/lib/api';
+import { Toolbar } from '@/components/ui/toolbar';
 import { useLoad } from '@/lib/use-load';
-import { getDraft, setDraft, type Draft } from './drafts';
+import { getDraft, setDraft, type Draft } from '@/lib/drafts';
 import { InstructionsHistory } from './InstructionsHistory';
 
 interface Props {
@@ -187,13 +188,5 @@ function LoadedEditor({
         className="min-h-0 flex-1 resize-none bg-transparent px-5 py-3 font-mono text-[0.8125rem] leading-[1.6] select-text"
       />
     </>
-  );
-}
-
-export function Toolbar({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-[46px] shrink-0 items-center gap-2 border-b px-5 py-2">
-      {children}
-    </div>
   );
 }

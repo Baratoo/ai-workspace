@@ -133,13 +133,17 @@ test('a página não acessa rede, disco, Node nem abre janelas', async ({ runnin
       'addDirectory',
       'addProject',
       'allowPersonalConfig',
+      'exportResource',
       'getBackendState',
       'getPrograms',
+      'getTheme',
       'onBackendState',
       'openGitHub',
+      'openLocalImport',
       'openLogs',
       'openProject',
       'restartBackend',
+      'setTheme',
     ],
   });
 

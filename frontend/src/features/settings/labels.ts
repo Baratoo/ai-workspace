@@ -1,4 +1,5 @@
-import type { InventoryItem, Scope } from '@/lib/api';
+import type { InventoryItem } from '@/lib/api';
+import type { Scope } from '@/lib/desktop';
 
 export const scopeLabels: Record<Scope, string> = {
   MANAGED: 'Organização',

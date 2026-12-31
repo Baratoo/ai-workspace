@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { addProject, test } from './app';
+import { addProject, openSection, test } from './app';
 
 test('edita, resolve mudança externa, restaura e protege texto não salvo', async ({
   running,
@@ -13,7 +13,7 @@ test('edita, resolve mudança externa, restaura e protege texto não salvo', asy
   mkdirSync(project);
   writeFileSync(file, '# Regras\r\noriginal\r\n');
   await addProject(running, project);
-  await page.getByRole('tab', { name: 'Instruções' }).click();
+  await openSection(page, 'Instruções');
   const editor = page.getByRole('textbox', { name: 'Conteúdo de CLAUDE.md' });
 
   await editor.fill('# Regras\nalterado\n');
@@ -52,7 +52,7 @@ test('edita, resolve mudança externa, restaura e protege texto não salvo', asy
       BrowserWindow.getAllWindows()[0]?.close();
       return new Promise<string[]>((resolve) => setTimeout(() => resolve(shown), 500));
     }, 0);
-  expect(await close()).toEqual(['Há alterações não salvas em um arquivo de instruções.']);
+  expect(await close()).toEqual(['Há alterações não salvas em um arquivo.']);
   await expect(editor).toHaveValue('não salvo');
   await page.getByRole('button', { name: 'Descartar' }).click();
 });

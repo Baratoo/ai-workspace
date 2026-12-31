@@ -1,24 +1,18 @@
-import { useState } from 'react';
+import { useNavigation, type ProjectTab } from '@/app/navigation';
 import { ConfirmAction } from '@/components/ui/confirm-action';
 import { EmptyState } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
-import { InstructionsView } from '@/features/instructions/InstructionsView';
-import { InventoryView } from '@/features/settings/InventoryView';
-import { SkillsView } from '@/features/skills/SkillsView';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
+import { ClaudeTab } from './ClaudeTab';
 import { ProjectFiles } from './ProjectFiles';
 import { ProjectOverview } from './ProjectOverview';
 
-const tabs = [
+const tabs: { id: ProjectTab; label: string }[] = [
   { id: 'overview', label: 'Visão geral' },
-  { id: 'settings', label: 'Configurações' },
-  { id: 'instructions', label: 'Instruções' },
-  { id: 'skills', label: 'Skills' },
+  { id: 'claude', label: 'Claude Code' },
   { id: 'files', label: 'Arquivos' },
-] as const;
-
-type TabId = (typeof tabs)[number]['id'];
+];
 
 export function ProjectDetails({
   project,
@@ -27,7 +21,8 @@ export function ProjectDetails({
   project: Project;
   onRemoved: () => void;
 }) {
-  const [tab, setTab] = useState<TabId>('overview');
+  const { route, go } = useNavigation();
+  const tab = (route.view === 'projects' && route.tab) || 'overview';
   const remove = (
     <ConfirmAction
       label="Remover da lista"
@@ -46,11 +41,14 @@ export function ProjectDetails({
         <h2 className="truncate text-lg font-semibold">{project.name}</h2>
       </header>
       {project.available ? (
-        <Tabs label="Seções do projeto" tabs={tabs} active={tab} onChange={setTab}>
+        <Tabs
+          label="Seções do projeto"
+          tabs={tabs}
+          active={tab}
+          onChange={(id) => go({ view: 'projects', projectId: project.id, tab: id })}
+        >
           {tab === 'overview' && <ProjectOverview project={project} remove={remove} />}
-          {tab === 'settings' && <InventoryView projectId={project.id} />}
-          {tab === 'instructions' && <InstructionsView projectId={project.id} />}
-          {tab === 'skills' && <SkillsView projectId={project.id} />}
+          {tab === 'claude' && <ClaudeTab projectId={project.id} />}
           {tab === 'files' && <ProjectFiles project={project} />}
         </Tabs>
       ) : (

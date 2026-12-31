@@ -14,15 +14,19 @@ import {
   programs,
   type AuthorizedDirectory,
   type Choice,
+  type OpenedImport,
   type Program,
   type Project,
+  type ResourceRef,
 } from '../shared/bridge';
 import { APP_ORIGIN, bundledAssets, createAppProtocolHandler, UUID } from './app-protocol';
 import { Backend } from './backend';
 import { claudePaths } from './claude-paths';
 import { createLog } from './log';
+import { Preferences } from './preferences';
 import { isGitHubUrl } from './github-url';
 import { findGit, findPrograms, openWith } from './programs';
+import { loadDataKey, SecretFile } from './secret-file';
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -48,12 +52,15 @@ async function run(): Promise<void> {
   const logDirectory = join(dataDirectory, 'logs');
   const log = createLog(logDirectory);
   const claude = claudePaths(process.env, app.getPath('home'));
+  const preferences = new Preferences(join(app.getPath('userData'), 'preferences.json'));
+  let dataKey = '';
   const mainWindow = () => BrowserWindow.getAllWindows()[0];
 
   const backend = new Backend({
     ...(app.isPackaged ? packagedPaths() : developmentPaths()),
     dataDirectory,
     claude,
+    dataKey: () => dataKey,
     gitPath: findGit(process.env),
     log,
     onState: (state) => mainWindow()?.webContents.send(channels.backendState, state),
@@ -83,7 +90,7 @@ async function run(): Promise<void> {
         ? dialog.showMessageBoxSync(window, {
             type: 'warning',
             title: 'Texto não salvo',
-            message: 'Há alterações não salvas em um arquivo de instruções.',
+            message: 'Há alterações não salvas em um arquivo.',
             detail: 'Se sair agora, elas serão perdidas.',
             buttons: ['Continuar editando', 'Sair sem salvar'],
             defaultId: 0,
@@ -97,6 +104,7 @@ async function run(): Promise<void> {
   });
 
   await app.whenReady();
+  nativeTheme.themeSource = preferences.theme;
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, grant) =>
     grant(false),
   );
@@ -144,9 +152,16 @@ async function run(): Promise<void> {
       '/api/authorized-directories',
     ),
   );
-  handle(channels.allowPersonalConfig, () =>
-    allowPersonalConfig(mainWindow()!, backend, claude.home),
+  handle(channels.allowPersonalConfig, (write) =>
+    allowPersonalConfig(mainWindow()!, backend, claude.home, write === true),
   );
+  handle(channels.openLocalImport, (kind) => openLocalImport(mainWindow()!, backend, kind));
+  handle(channels.exportResource, (resource) => exportResource(mainWindow()!, backend, resource));
+  handle(channels.getTheme, () => preferences.theme);
+  handle(channels.setTheme, (theme) => {
+    nativeTheme.themeSource = preferences.setTheme(theme);
+    return preferences.theme;
+  });
   handle(channels.openGitHub, async (url) => {
     if (isGitHubUrl(url)) await shell.openExternal(url);
   });
@@ -156,6 +171,12 @@ async function run(): Promise<void> {
     openProject(backend, programPaths, projectId, program),
   );
 
+  try {
+    dataKey = await loadDataKey(new SecretFile(join(app.getPath('userData'), 'data-key'), log));
+  } catch (error) {
+    // Sem a chave o serviço não abre, e a interface explica: melhor que guardar versões às claras.
+    log(`chave de dados: ${(error as Error).message}`);
+  }
   backend.start();
   await createWindow().loadURL(`${APP_ORIGIN}/`);
 }
@@ -195,13 +216,7 @@ async function chooseFolder<T>(
     properties: ['openDirectory'],
   });
   if (canceled || !filePaths[0]) return { status: 'cancelled' };
-  const response = await backend.fetch(route, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: filePaths[0] }),
-  });
-  if (response.ok) return { status: 'done', value: (await response.json()) as T };
-  return { status: 'rejected', message: await problem(response) };
+  return post<T>(backend, route, { path: filePaths[0] });
 }
 
 /** A pasta pessoal não passa pelo seletor, então o consentimento também precisa ser nativo. */
@@ -209,24 +224,85 @@ async function allowPersonalConfig(
   window: BrowserWindow,
   backend: Backend,
   home: string,
+  write: boolean,
 ): Promise<Choice<null>> {
   const { response } = await dialog.showMessageBox(window, {
     type: 'question',
     title: 'Configuração pessoal',
-    message: 'Permitir a leitura da sua configuração pessoal do Claude Code?',
-    detail:
-      `O aplicativo vai ler ${home} e os servidores MCP de .claude.json. ` +
-      'Nada é alterado, e senhas e tokens não são exibidos.',
+    message: write
+      ? 'Permitir que o aplicativo altere sua configuração pessoal do Claude Code?'
+      : 'Permitir a leitura da sua configuração pessoal do Claude Code?',
+    detail: write
+      ? `Skills, subagents, rules e ajustes em ${home} poderão ser criados, alterados e removidos. ` +
+        'Eles valem para todos os seus projetos. Cada mudança é mostrada antes e pode ser desfeita.'
+      : `O aplicativo vai ler ${home} e os servidores MCP de .claude.json. ` +
+        'Nada é alterado, e senhas e tokens não são exibidos.',
     buttons: ['Permitir', 'Cancelar'],
     defaultId: 1,
     cancelId: 1,
     noLink: true,
   });
   if (response !== 0) return { status: 'cancelled' };
-  const answer = await backend.fetch('/api/personal-config', { method: 'POST' });
+  const answer = await backend.fetch(`/api/personal-config${write ? '/write' : ''}`, {
+    method: 'POST',
+  });
   return answer.ok
     ? { status: 'done', value: null }
     : { status: 'rejected', message: await problem(answer) };
+}
+
+async function openLocalImport(
+  window: BrowserWindow,
+  backend: Backend,
+  kind: unknown,
+): Promise<Choice<OpenedImport>> {
+  const folder = kind === 'SKILL';
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    title: folder ? 'Escolher a pasta da Skill' : 'Escolher o arquivo',
+    buttonLabel: 'Inspecionar',
+    properties: [folder ? 'openDirectory' : 'openFile'],
+    ...(!folder && { filters: [{ name: 'Markdown', extensions: ['md'] }] }),
+  });
+  if (canceled || !filePaths[0]) return { status: 'cancelled' };
+  return post<OpenedImport>(backend, '/api/imports/local', { kind, path: filePaths[0] });
+}
+
+async function exportResource(
+  window: BrowserWindow,
+  backend: Backend,
+  resource: unknown,
+): Promise<Choice<null>> {
+  // Só para sugerir o nome; quem valida o endereço é o backend.
+  const { kind, path } = (resource ?? {}) as Partial<ResourceRef>;
+  const name = String(path ?? 'recurso')
+    .split('/')
+    .at(-1)!
+    .replace(/[<>:"|?*\\]/g, '');
+  const { canceled, filePath } = await dialog.showSaveDialog(window, {
+    title: 'Exportar',
+    defaultPath: kind === 'SKILL' ? `${name}.zip` : name,
+    filters: [
+      kind === 'SKILL'
+        ? { name: 'Skill em ZIP', extensions: ['zip'] }
+        : { name: 'Markdown', extensions: ['md'] },
+    ],
+  });
+  if (canceled || !filePath) return { status: 'cancelled' };
+  return post<null>(backend, '/api/resources/export', { ref: resource, destination: filePath });
+}
+
+/** Pedido do processo principal ao backend, com o resultado no formato da interface. */
+async function post<T>(backend: Backend, route: string, body: unknown): Promise<Choice<T>> {
+  const response = await backend.fetch(route, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) return { status: 'rejected', message: await problem(response) };
+  return {
+    status: 'done',
+    value: (response.status === 204 ? null : await response.json()) as T,
+  };
 }
 
 async function openProject(

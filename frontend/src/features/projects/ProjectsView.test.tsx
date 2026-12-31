@@ -1,9 +1,9 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
 import type { GitStatus } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
-import { directory, fakeBackend, fakeDesktop, problem, project } from '@/test-utils';
+import { directory, fakeBackend, fakeDesktop, problem, project, renderAt } from '@/test-utils';
 import { ProjectsView } from './ProjectsView';
 
 let projects: Project[];
@@ -54,12 +54,12 @@ beforeEach(() => {
 
 it('orienta quando não há projetos', async () => {
   projects = [];
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   expect(await screen.findByText('Nenhum projeto ainda')).toBeVisible();
 });
 
 it('adiciona um projeto individual e o seleciona', async () => {
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   await screen.findByRole('heading', { name: 'erp' });
   desktop.addProject.mockImplementationOnce(async () => {
     projects = [project('p3', 'D:\\solo'), ...projects];
@@ -72,7 +72,7 @@ it('adiciona um projeto individual e o seleciona', async () => {
 
 it('mostra o motivo quando a pasta é recusada', async () => {
   desktop.addProject.mockResolvedValueOnce({ status: 'rejected', message: 'Pasta de rede.' });
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   await userEvent.click(screen.getByRole('button', { name: /^Um projeto/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Pasta de rede.');
@@ -83,7 +83,7 @@ it('adiciona de um diretório só o que for confirmado', async () => {
     status: 'done',
     value: directory('d1', 'E:\\Projetos'),
   });
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   await userEvent.click(screen.getByRole('button', { name: /vários projetos/ }));
 
@@ -98,7 +98,7 @@ it('adiciona de um diretório só o que for confirmado', async () => {
 });
 
 it('navega pelos arquivos e volta pelo caminho', async () => {
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   await userEvent.click(await screen.findByRole('tab', { name: 'Arquivos' }));
   await userEvent.click(await screen.findByRole('button', { name: /src/ }));
   expect(await screen.findByText('2 KB')).toBeVisible();
@@ -111,7 +111,7 @@ it('navega pelos arquivos e volta pelo caminho', async () => {
 });
 
 it('troca de aba pelas setas do teclado', async () => {
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   (await screen.findByRole('tab', { name: 'Visão geral' })).focus();
   await userEvent.keyboard('{End}');
   expect(screen.getByRole('tab', { name: 'Arquivos' })).toHaveFocus();
@@ -120,14 +120,14 @@ it('troca de aba pelas setas do teclado', async () => {
 
 it('abre em outro programa e mostra a falha', async () => {
   desktop.openProject.mockResolvedValueOnce('Não foi possível abrir o programa.');
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   await userEvent.click(await screen.findByRole('button', { name: 'VS Code' }));
   expect(desktop.openProject).toHaveBeenCalledWith('p1', 'vscode');
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível abrir');
 });
 
 it('só remove depois de confirmar a consequência', async () => {
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   await userEvent.click(await screen.findByRole('button', { name: 'Remover da lista' }));
   expect(screen.getByText(/Nenhum arquivo é apagado/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
@@ -137,7 +137,7 @@ it('só remove depois de confirmar a consequência', async () => {
 
 it('mantém o projeto cuja pasta sumiu e relê ao voltar para a janela', async () => {
   projects = [project('p1', 'E:\\Projetos\\erp', { available: false })];
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   expect(await screen.findByText('A pasta do projeto não foi encontrada')).toBeVisible();
 
   projects = [project('p1', 'E:\\Projetos\\erp')];
@@ -147,12 +147,12 @@ it('mantém o projeto cuja pasta sumiu e relê ao voltar para a janela', async (
 
 it('mostra a falha da lista', async () => {
   fakeBackend({ 'GET /api/projects': () => problem(500, 'Banco indisponível.') });
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Banco indisponível.');
 });
 
 it('mostra branch e pendências na lista e na visão geral', async () => {
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   expect(await screen.findByRole('button', { name: /erp.*main, 2 pendências/ })).toBeVisible();
   expect(screen.getByText('Branch main, 2 alterações pendentes')).toBeVisible();
 });
@@ -165,6 +165,6 @@ it('explica por que um repositório não foi consultado', async () => {
     changes: 0,
     message: 'Aponta para a rede.',
   };
-  render(<ProjectsView />);
+  renderAt(<ProjectsView />);
   expect(await screen.findByText('Não consultado. Aponta para a rede.')).toBeVisible();
 });

@@ -2,6 +2,7 @@ package dev.aiworkspace.claude;
 
 import dev.aiworkspace.claude.InventoryItem.Kind;
 import dev.aiworkspace.claude.InventoryItem.Status;
+import dev.aiworkspace.shared.Redactor;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

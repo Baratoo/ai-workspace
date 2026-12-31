@@ -6,7 +6,6 @@ export const APP_ORIGIN = 'app://bundle';
 
 export const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 
-const IMPORTS = `/api/projects/${UUID}/skill-imports`;
 const INSTRUCTIONS = `/api/projects/${UUID}/instructions`;
 
 /**
@@ -36,15 +35,26 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
     path: new RegExp(`^${INSTRUCTIONS}/[a-z]+/backups/${UUID}/restore$`),
     body: true,
   },
-  { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/skills(?:/details|/file)?$`) },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/skills/removed$`) },
   { method: 'POST', path: new RegExp(`^/api/projects/${UUID}/skills/removed/${UUID}$`) },
-  { method: 'DELETE', path: new RegExp(`^/api/projects/${UUID}/skills/imported/[\\w.-]+$`) },
-  { method: 'POST', path: new RegExp(`^${IMPORTS}$`), body: true },
-  { method: 'POST', path: new RegExp(`^${IMPORTS}/${UUID}/(?:prepare|install)$`), body: true },
-  { method: 'GET', path: new RegExp(`^${IMPORTS}/${UUID}/file$`) },
+  { method: 'POST', path: /^\/api\/imports$/, body: true },
+  { method: 'POST', path: new RegExp(`^/api/imports/${UUID}/prepare$`), body: true },
+  { method: 'GET', path: new RegExp(`^/api/imports/${UUID}/file$`) },
+  { method: 'GET', path: /^\/api\/resources(?:\/(?:details|file|versions))?$/ },
+  {
+    method: 'POST',
+    path: /^\/api\/resources\/(?:create|save|delete-file|copy|remove|restore|update|update-check|header)$/,
+    body: true,
+  },
+  { method: 'PUT', path: /^\/api\/resources\/labels$/, body: true },
+  { method: 'GET', path: /^\/api\/skill-sources(?:\/search)?$/ },
+  { method: 'POST', path: /^\/api\/skill-sources$/, body: true },
+  { method: 'DELETE', path: /^\/api\/skill-sources\/[\w.-]+\/[\w.-]+$/ },
   { method: 'GET', path: /^\/api\/personal-config$/ },
-  { method: 'DELETE', path: /^\/api\/personal-config$/ },
+  { method: 'DELETE', path: /^\/api\/personal-config(?:\/write)?$/ },
+  { method: 'POST', path: new RegExp(`^/api/changes/${UUID}/apply$`), body: true },
+  { method: 'GET', path: /^\/api\/operations$/ },
+  { method: 'POST', path: new RegExp(`^/api/operations/${UUID}/undo$`) },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/entries$`) },
 ];
 

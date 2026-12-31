@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { addProject, test } from './app';
+import { addProject, openSection, test } from './app';
 
 test('na janela mínima, só com o teclado, nada é cortado e o foco não se perde', async ({
   running,
@@ -19,7 +19,7 @@ test('na janela mínima, só com o teclado, nada é cortado e o foco não se per
   );
 
   await page.getByRole('tab', { name: 'Visão geral' }).focus();
-  for (const name of ['Configurações', 'Instruções', 'Skills', 'Arquivos', 'Visão geral']) {
+  for (const name of ['Claude Code', 'Arquivos', 'Visão geral']) {
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab', { name })).toBeFocused();
     await expect(page.getByRole('tab', { name })).toBeInViewport({ ratio: 1 });
@@ -29,9 +29,16 @@ test('na janela mínima, só com o teclado, nada é cortado e o foco não se per
     expect(overflow).toBeLessThanOrEqual(0);
   }
 
-  await page.getByRole('tab', { name: 'Skills' }).click();
+  for (const section of ['Resumo', 'Instruções', 'Skills']) {
+    await openSection(page, section);
+    const cut = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(cut).toBeLessThanOrEqual(0);
+  }
+
   await page.getByRole('button', { name: new RegExp(skill) }).press('Enter');
   await expect(page.getByRole('heading', { name: skill })).toBeFocused();
-  await page.getByRole('button', { name: 'Voltar' }).press('Enter');
+  await page.getByRole('button', { name: 'Voltar', exact: true }).press('Enter');
   await expect(page.getByRole('button', { name: new RegExp(skill) })).toBeFocused();
 });

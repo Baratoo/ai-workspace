@@ -19,15 +19,19 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Interface lê a configuração pessoal sozinha | Consentimento em diálogo nativo; rota bloqueada para a interface | `security.spec.ts`, `app-protocol.test.ts` |
 | Segredo aparece na tela, em log ou no banco | `env`, cabeçalhos e argumentos MCP só por nome ou quantidade; o resto passa pelo `Redactor`; erro de JSON mostra só a linha | `InventoryApiTest`, `RedactorTest` |
 | Perder uma edição feita em outro programa | Hash da versão revisada conferido antes e logo antes da troca | `SafeWriterTest`, `instructions.spec.ts` |
+| Falha no meio de uma mudança em vários arquivos | Os já gravados voltam ao que eram; o registro só existe se tudo deu certo | `ChangeServiceTest` |
+| Gravar algo diferente do que foi revisado | A prévia tem impressão digital, conferida na confirmação | `ChangeServiceTest` |
+| Interface altera `~/.claude` sozinha | Permissão própria em diálogo nativo, conferida de novo na gravação | `ChangeServiceTest`, `app-protocol.test.ts` |
+| Credencial em uma versão guardada | AES-GCM, com chave protegida pelo Windows; prévias de JSON com valores ocultos | `ChangeServiceTest`, `DataCipherTest` |
 | Queda no meio da gravação | Arquivo temporário descarregado no disco e renomeação atômica | `SafeWriterTest` |
 | Arrepender-se de uma gravação | 20 versões por arquivo, com comparação e restauração | `InstructionsApiTest` |
 | Gravar por meio de link | Pasta e arquivo de destino não podem ser link para fora | `SafeWriterTest` |
-| Conteúdo de Skill vira código na interface | Mostrado sempre como texto; nada é interpretado como HTML ou Markdown | `SkillsView.test.tsx` |
-| Conteúdo diferente do commit escolhido | SHA-1 do Git conferido em cada arquivo; HTTPS sem redirecionamento | `SkillImportApiTest` |
-| Skill escreve fora da própria pasta | Recusa de `..`, links, submódulos, dispositivos, `:`, `.git` e nomes que se confundem no Windows | `SkillImportApiTest` |
-| Instalar algo diferente do que foi mostrado | Impressão digital do conjunto inspecionado | `SkillImportApiTest` |
-| Skill pela metade no projeto | Montada ao lado e renomeada de uma vez | `FolderInstaller`, `SkillImportApiTest` |
-| Remoção apaga arquivos de outro lugar | Recusa pastas com link; cópia antes de remover | `SkillImportApiTest` |
+| Conteúdo de Skill vira código na interface | Mostrado sempre como texto; nada é interpretado como HTML ou Markdown | `ProjectResources.test.tsx` |
+| Conteúdo diferente do commit escolhido | SHA-1 do Git conferido em cada arquivo; HTTPS sem redirecionamento | `ImportApiTest` |
+| Skill escreve fora da própria pasta | Recusa de `..`, links, submódulos, dispositivos, `:`, `.git` e nomes que se confundem no Windows | `ImportApiTest` |
+| Instalar algo diferente do que foi mostrado | Impressão digital do conjunto inspecionado | `ImportApiTest` |
+| Skill pela metade no projeto | `SKILL.md` entra por último e sai primeiro | `ChangeService` |
+| Remoção apaga arquivos de outro lugar | Recusa pastas com link; cópia antes de remover | `ImportApiTest` |
 | Interface abre um endereço qualquer | Só `https://github.com/` | `github-url.test.ts` |
 | `git status` executa programa do repositório | `fsmonitor`, hooks, filtros, submódulos, rede e download sob demanda anulados; provado com repositórios hostis e controle no Git comum | `GitApiTest` |
 | Repositório faz o Windows enviar credenciais à rede | Recusa de caminhos de rede em `.git`, `alternates` e configuração | `GitApiTest` |
@@ -44,18 +48,17 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 - Uma versão futura do Git pode criar outra forma de executar programas pela configuração. As proteções conhecidas são as listadas acima.
 - **A inspeção de Skills não prova que uma Skill é segura.** Instruções em texto comum também podem levar o Claude a agir mal. Leia os arquivos.
 - Em redes que trocam os certificados HTTPS, a importação pode falhar: o Java embutido usa a própria lista de autoridades.
-- **Backups guardam o arquivo inteiro.** Se você escreveu uma senha no CLAUDE.md, ela também está em `data\backups`, na sua pasta de usuário.
+- **As versões guardadas são cifradas, mas a chave é do seu usuário do Windows.** Outro programa rodando como você poderia obtê-la. As da versão 0.1 não eram cifradas e somem conforme são substituídas.
 - Entre a última conferência e a troca do arquivo há uma janela de milissegundos. O arquivo trocado herda as permissões da pasta.
 - **O mascaramento é heurístico** em textos livres, como comandos de hooks e permissões. Uma credencial em formato desconhecido pode aparecer na tela.
 - **Programas maliciosos com o mesmo usuário do Windows** já podem ler os mesmos arquivos e a memória do aplicativo. O token não protege contra isso.
 - Entre validar um caminho e usá-lo há uma janela mínima. Explorá-la exige já poder alterar a pasta.
 - O instalador não é assinado.
 - O banco e os logs não são criptografados. Contêm caminhos de pastas, nunca conteúdo ou segredos.
-- O instalador é gerado com dependências de build que têm alertas conhecidos (ver [PROGRESS.md](PROGRESS.md)). Nenhuma vai para o aplicativo.
 
 ## Regras para o que vem
 
-- **Gravação:** sempre por `SafeWriter`, com backup por `FileBackups`. Propriedades desconhecidas são preservadas.
+- **Gravação:** sempre por `ChangeService`, que usa `SafeWriter`. Propriedades desconhecidas são preservadas.
 - **Git:** só por `GitRunner`, depois de `GitRepositoryInspector`. Comando novo (diff, log) pode acionar outros programas, como diff externo e textconv: exige novos testes hostis.
 - **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.
 - **Permissões:** nunca ampliar automaticamente.

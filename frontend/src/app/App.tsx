@@ -1,19 +1,20 @@
-import { Activity, Boxes, Folder } from 'lucide-react';
+import { ArrowLeft, Boxes, Folder, LibraryBig, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { DiagnosticsView } from '@/features/diagnostics/DiagnosticsView';
 import { DirectoriesView } from '@/features/directories/DirectoriesView';
+import { LibraryView } from '@/features/library/LibraryView';
+import { SettingsView } from '@/features/preferences/SettingsView';
 import { ProjectsView } from '@/features/projects/ProjectsView';
 import type { BackendState } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
+import { NavigationProvider, useNavigation } from './navigation';
 
 const sections = [
   { id: 'projects', label: 'Projetos', icon: Boxes, view: ProjectsView },
+  { id: 'library', label: 'Biblioteca', icon: LibraryBig, view: LibraryView },
   { id: 'directories', label: 'Pastas', icon: Folder, view: DirectoriesView },
-  { id: 'diagnostics', label: 'Diagnóstico', icon: Activity, view: DiagnosticsView },
+  { id: 'settings', label: 'Ajustes', icon: Settings, view: SettingsView },
 ] as const;
-
-type SectionId = (typeof sections)[number]['id'];
 
 const statusLabels: Record<BackendState['status'], string> = {
   starting: 'Iniciando serviço local',
@@ -22,20 +23,41 @@ const statusLabels: Record<BackendState['status'], string> = {
 };
 
 export function App() {
+  return (
+    <NavigationProvider>
+      <Shell />
+    </NavigationProvider>
+  );
+}
+
+function Shell() {
   const backend = useBackendState();
-  const [section, setSection] = useState<SectionId>('projects');
+  const { route, go, back } = useNavigation();
+  const section = route.view;
   const View = sections.find(({ id }) => id === section)!.view;
 
   return (
     <div className="grid h-full grid-cols-[164px_1fr] min-[1000px]:grid-cols-[196px_1fr]">
       <nav aria-label="Principal" className="flex flex-col gap-0.5 border-r bg-rail p-2.5">
-        <p className="px-2.5 pt-1.5 pb-3 font-semibold">AI Workspace</p>
+        <div className="flex h-9 items-center justify-between pb-1 pl-2.5">
+          <p className="font-semibold">AI Workspace</p>
+          <button
+            type="button"
+            aria-label="Voltar à tela anterior"
+            title="Voltar"
+            disabled={!back}
+            onClick={back}
+            className="rounded-md p-1.5 transition-colors enabled:hover:bg-hover disabled:opacity-40"
+          >
+            <ArrowLeft aria-hidden size={16} strokeWidth={1.75} />
+          </button>
+        </div>
         {sections.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             aria-current={section === id ? 'page' : undefined}
-            onClick={() => setSection(id)}
+            onClick={() => go({ view: id })}
             className={cn(
               'flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left transition-colors',
               section === id ? 'bg-selected font-medium' : 'hover:bg-hover',
@@ -84,16 +106,21 @@ function BackendFailure({ message }: { message: string }) {
 function useBackendState(): BackendState {
   const [state, setState] = useState<BackendState>({ status: 'starting' });
   useEffect(() => {
-    let notified = false;
+    let current = true;
     const unsubscribe = window.desktop.onBackendState((next) => {
-      notified = true;
+      current = false;
       setState(next);
     });
     // Um aviso recebido durante a consulta é mais recente que a resposta dela.
     void window.desktop.getBackendState().then((initial) => {
-      if (!notified) setState(initial);
+      if (current) setState(initial);
     });
-    return unsubscribe;
+    return () => {
+      // No desenvolvimento o React inscreve duas vezes; a primeira resposta chegaria atrasada e
+      // apagaria um aviso de falha mais recente.
+      current = false;
+      unsubscribe();
+    };
   }, []);
   return state;
 }

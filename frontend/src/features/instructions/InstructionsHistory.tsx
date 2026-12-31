@@ -7,7 +7,7 @@ import { api, type InstructionsDocument } from '@/lib/api';
 import { formatDateTime, formatSize } from '@/lib/format';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
-import { Toolbar } from './InstructionsEditor';
+import { Toolbar } from '@/components/ui/toolbar';
 
 interface Props {
   projectId: string;

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { InstructionsDocument } from '@/lib/api';
 import { fakeBackend, fakeDesktop, problem } from '@/test-utils';
-import { setDraft } from './drafts';
+import { setDraft } from '@/lib/drafts';
 import { InstructionsView } from './InstructionsView';
 
 const base = '/api/projects/p1/instructions';

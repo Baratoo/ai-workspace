@@ -3,6 +3,7 @@ package dev.aiworkspace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.aiworkspace.shared.ApiToken;
+import dev.aiworkspace.shared.DataCipher;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -97,6 +98,18 @@ public abstract class BackendTest {
         return JSON.readTree(response.body());
     }
 
+    /** Confirma uma prévia e devolve o ID da operação. */
+    protected String apply(HttpResponse<String> plan) throws Exception {
+        assertThat(plan.statusCode()).as(plan.body()).isEqualTo(200);
+        var preview = body(plan);
+        var response =
+                post(
+                        "/api/changes/" + preview.get("id").asString() + "/apply",
+                        Map.of("fingerprint", preview.get("fingerprint").asString()));
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        return body(response).get("operationId").asString();
+    }
+
     /** Cadastra a pasta como projeto individual e devolve o ID. */
     protected String addProject(Path path) throws Exception {
         var response = post("/api/projects/individual", Map.of("path", path.toString()));
@@ -106,6 +119,11 @@ public abstract class BackendTest {
 
     @TestConfiguration
     static class TokenConfiguration {
+        @Bean
+        DataCipher dataCipher() {
+            return new DataCipher("A".repeat(43) + "=");
+        }
+
         @Bean
         ApiToken apiToken() {
             return new ApiToken(TOKEN);
