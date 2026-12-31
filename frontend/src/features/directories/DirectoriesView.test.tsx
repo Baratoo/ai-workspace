@@ -11,6 +11,7 @@ beforeEach(() => {
   fakeDesktop();
   fakeBackend({
     'GET /api/authorized-directories': () => directories,
+    'GET /api/personal-config': () => ({ allowed: false, path: 'C:\\Users\\x\\.claude' }),
     'GET /api/projects': () => [project('p1', 'E:\\Projetos\\erp')],
     'GET /api/authorized-directories/d1/candidates': () => ({ candidates: [], partial: false }),
     'DELETE /api/authorized-directories/d1': () => {

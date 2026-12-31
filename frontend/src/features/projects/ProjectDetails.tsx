@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ConfirmAction } from '@/components/ui/confirm-action';
 import { EmptyState } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
+import { InventoryView } from '@/features/settings/InventoryView';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
 import { ProjectFiles } from './ProjectFiles';
@@ -9,6 +10,7 @@ import { ProjectOverview } from './ProjectOverview';
 
 const tabs = [
   { id: 'overview', label: 'Visão geral' },
+  { id: 'settings', label: 'Configurações' },
   { id: 'files', label: 'Arquivos' },
 ] as const;
 
@@ -42,6 +44,7 @@ export function ProjectDetails({
       {project.available ? (
         <Tabs label="Seções do projeto" tabs={tabs} active={tab} onChange={setTab}>
           {tab === 'overview' && <ProjectOverview project={project} remove={remove} />}
+          {tab === 'settings' && <InventoryView projectId={project.id} />}
           {tab === 'files' && <ProjectFiles project={project} />}
         </Tabs>
       ) : (

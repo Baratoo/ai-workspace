@@ -5,6 +5,7 @@ import { ConfirmAction } from '@/components/ui/confirm-action';
 import { EmptyState } from '@/components/ui/feedback';
 import { ListColumn, PathItem } from '@/components/ui/list-column';
 import { DiscoveryPanel } from '@/features/projects/DiscoveryPanel';
+import { PersonalConfig } from '@/features/settings/PersonalConfig';
 import { api } from '@/lib/api';
 import type { AuthorizedDirectory, Project } from '@/lib/desktop';
 import { splitPath } from '@/lib/paths';
@@ -52,7 +53,7 @@ export function DirectoriesView() {
           </Button>
         }
       >
-        <ul className="overflow-y-auto">
+        <ul className="min-h-0 flex-1 overflow-y-auto">
           {directories.map((directory) => (
             <li key={directory.id}>
               <PathItem
@@ -63,6 +64,7 @@ export function DirectoriesView() {
             </li>
           ))}
         </ul>
+        <PersonalConfig />
       </ListColumn>
       {selected && searching ? (
         <DiscoveryPanel

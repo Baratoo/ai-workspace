@@ -31,6 +31,8 @@ export interface DesktopBridge {
   restartBackend(): Promise<void>;
   addProject(): Promise<Choice<Project>>;
   addDirectory(): Promise<Choice<AuthorizedDirectory>>;
+  /** Pede, em diálogo nativo, permissão para ler a configuração pessoal do Claude Code. */
+  allowPersonalConfig(): Promise<Choice<null>>;
   /** Programas instalados que podem abrir um projeto. */
   getPrograms(): Promise<Program[]>;
   /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
@@ -44,6 +46,7 @@ export const channels = {
   restartBackend: 'backend:restart',
   addProject: 'project:add',
   addDirectory: 'directory:add',
+  allowPersonalConfig: 'personal-config:allow',
   getPrograms: 'project:programs',
   openProject: 'project:open',
   openLogs: 'logs:open',

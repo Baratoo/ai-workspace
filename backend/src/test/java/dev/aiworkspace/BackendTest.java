@@ -31,6 +31,11 @@ public abstract class BackendTest {
     protected static final JsonMapper JSON = JsonMapper.builder().build();
     protected static final String TOKEN = "t".repeat(43);
 
+    /** Configuração pessoal e da organização falsas: nenhum teste toca as reais. */
+    protected static final Path CLAUDE_HOME = temporaryDirectory("aiw-claude");
+
+    protected static final Path MANAGED = temporaryDirectory("aiw-managed");
+
     @LocalServerPort protected int port;
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -38,7 +43,22 @@ public abstract class BackendTest {
     @DynamicPropertySource
     static void dataDirectory(DynamicPropertyRegistry registry) throws IOException {
         var directory = Files.createTempDirectory("aiw-test");
-        registry.add("app.data-dir", () -> directory.toString().replace('\\', '/'));
+        registry.add("app.data-dir", () -> slashes(directory));
+        registry.add("app.claude-home", () -> slashes(CLAUDE_HOME));
+        registry.add("app.claude-json", () -> slashes(CLAUDE_HOME.resolve(".claude.json")));
+        registry.add("app.managed-dir", () -> slashes(MANAGED));
+    }
+
+    private static Path temporaryDirectory(String prefix) {
+        try {
+            return Files.createTempDirectory(prefix).toRealPath();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static String slashes(Path path) {
+        return path.toString().replace('\\', '/');
     }
 
     protected HttpRequest.Builder request(String pathAndQuery) {

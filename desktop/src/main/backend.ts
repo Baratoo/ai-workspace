@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import type { BackendState } from '../shared/bridge';
+import type { ClaudePaths } from './claude-paths';
 import type { Log } from './log';
 
 const READY = /^AIW_READY (\d{1,5})$/;
@@ -15,6 +16,8 @@ export interface BackendOptions {
   javaPath: string;
   jarPath: string;
   dataDirectory: string;
+  /** Configurações que o backend lê; ver `claude-paths.ts`. */
+  claude: ClaudePaths;
   workingDirectory: string;
   log: Log;
   onState: (state: BackendState) => void;
@@ -41,7 +44,7 @@ export class Backend {
 
   start(): void {
     if (this.process) return;
-    const { javaPath, jarPath, dataDirectory, workingDirectory, log } = this.options;
+    const { javaPath, jarPath, dataDirectory, claude, workingDirectory, log } = this.options;
     this.setState({ status: 'starting' });
 
     const token = randomBytes(32).toString('base64url');
@@ -54,7 +57,12 @@ export class Backend {
         '-jar',
         jarPath,
         '--spring.config.location=classpath:/',
-        `--app.data-dir=${dataDirectory.replaceAll('\\', '/')}`,
+        ...Object.entries({
+          'data-dir': dataDirectory,
+          'claude-home': claude.home,
+          'claude-json': claude.userConfig,
+          'managed-dir': claude.managed,
+        }).map(([name, path]) => `--app.${name}=${path.replaceAll('\\', '/')}`),
       ],
       {
         cwd: workingDirectory,

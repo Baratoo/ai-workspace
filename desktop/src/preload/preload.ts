@@ -11,6 +11,7 @@ const bridge: DesktopBridge = {
   restartBackend: () => ipcRenderer.invoke(channels.restartBackend),
   addProject: () => ipcRenderer.invoke(channels.addProject),
   addDirectory: () => ipcRenderer.invoke(channels.addDirectory),
+  allowPersonalConfig: () => ipcRenderer.invoke(channels.allowPersonalConfig),
   getPrograms: () => ipcRenderer.invoke(channels.getPrograms),
   openProject: (projectId, program) => ipcRenderer.invoke(channels.openProject, projectId, program),
   openLogs: () => ipcRenderer.invoke(channels.openLogs),

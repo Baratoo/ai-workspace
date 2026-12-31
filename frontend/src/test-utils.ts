@@ -50,6 +50,10 @@ export function fakeDesktop() {
     restartBackend: vi.fn<DesktopBridge['restartBackend']>(async () => undefined),
     addProject: vi.fn<DesktopBridge['addProject']>(async () => ({ status: 'cancelled' })),
     addDirectory: vi.fn<DesktopBridge['addDirectory']>(async () => ({ status: 'cancelled' })),
+    allowPersonalConfig: vi.fn<DesktopBridge['allowPersonalConfig']>(async () => ({
+      status: 'done',
+      value: null,
+    })),
     getPrograms: vi.fn<DesktopBridge['getPrograms']>(async () => ['explorer', 'vscode']),
     openProject: vi.fn<DesktopBridge['openProject']>(async () => undefined),
     openLogs: vi.fn<DesktopBridge['openLogs']>(async () => undefined),

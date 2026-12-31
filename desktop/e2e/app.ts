@@ -21,6 +21,8 @@ export const desktopDirectory = join(import.meta.dirname, '..');
 export async function launch(userData: string): Promise<Running> {
   const app = await _electron.launch({
     args: [desktopDirectory, `--user-data-dir=${userData}`],
+    // Configuração pessoal falsa: os testes nunca leem a do usuário.
+    env: { ...process.env, CLAUDE_CONFIG_DIR: join(userData, 'claude') } as Record<string, string>,
   });
   return { app, page: await app.firstWindow(), userData };
 }

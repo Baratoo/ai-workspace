@@ -48,6 +48,11 @@ public class ProjectService {
         return root(get(id));
     }
 
+    /** Pasta autorizada que contém o projeto; nada acima dela pode ser lido. */
+    public Path authorizedRoot(String id) {
+        return directories.get(get(id).directoryId()).root();
+    }
+
     private Path root(Project project) {
         var directory = directories.get(project.directoryId()).root();
         var path = Path.of(project.path());

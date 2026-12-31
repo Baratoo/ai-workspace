@@ -28,6 +28,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
     writeFileSync(join(project, 'CLAUDE.md'), 'x'.repeat(4200));
     writeFileSync(join(project, 'README.md'), 'x'.repeat(900));
     writeFileSync(join(project, 'ERP.dproj'), '');
+    writeFileSync(
+      join(project, '.claude/settings.json'),
+      JSON.stringify({
+        model: 'sonnet',
+        env: { API_TOKEN: 'segredo-visual' },
+        permissions: { allow: ['Bash(pnpm test)', 'Bash(pnpm lint)', 'Read', 'Edit'] },
+        hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node aviso.mjs' }] }] },
+      }),
+    );
+    const personal = join(temp, 'perfil/claude');
+    mkdirSync(join(personal, 'skills/deploy'), { recursive: true });
+    writeFileSync(join(personal, 'settings.json'), '{"model":"opus"}');
+    writeFileSync(join(personal, 'skills/deploy/SKILL.md'), '---\ndescription: Publica\n---\n');
     mkdirSync(join(temp, 'portal/.git'), { recursive: true });
     await answerPicker(app, temp);
     await page.getByRole('button', { name: 'Adicionar' }).click();
@@ -40,6 +53,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: 'PowerShell' })).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('projeto');
+
+    await page.getByRole('tab', { name: 'Configurações' }).click();
+    await expect(page.getByText(/pode ser diferente/)).toBeVisible();
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
+    });
+    await page.getByRole('button', { name: 'Incluir…' }).click();
+    await expect(page.getByText('Substituído por: projeto')).toBeVisible();
+    await expect(page.getByText('segredo-visual')).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    expect(await audit()).toEqual([]);
+    await capture('configuracoes');
 
     await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();

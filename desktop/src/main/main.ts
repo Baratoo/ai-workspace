@@ -19,6 +19,7 @@ import {
 } from '../shared/bridge';
 import { APP_ORIGIN, bundledAssets, createAppProtocolHandler, UUID } from './app-protocol';
 import { Backend } from './backend';
+import { claudePaths } from './claude-paths';
 import { createLog } from './log';
 import { findPrograms, openWith } from './programs';
 
@@ -45,11 +46,13 @@ async function run(): Promise<void> {
   const dataDirectory = join(app.getPath('userData'), 'data');
   const logDirectory = join(dataDirectory, 'logs');
   const log = createLog(logDirectory);
+  const claude = claudePaths(process.env, app.getPath('home'));
   const mainWindow = () => BrowserWindow.getAllWindows()[0];
 
   const backend = new Backend({
     ...(app.isPackaged ? packagedPaths() : developmentPaths()),
     dataDirectory,
+    claude,
     log,
     onState: (state) => mainWindow()?.webContents.send(channels.backendState, state),
   });
@@ -123,6 +126,9 @@ async function run(): Promise<void> {
       '/api/authorized-directories',
     ),
   );
+  handle(channels.allowPersonalConfig, () =>
+    allowPersonalConfig(mainWindow()!, backend, claude.home),
+  );
   const programPaths = findPrograms(process.env);
   handle(channels.getPrograms, () => Object.keys(programPaths) as Program[]);
   handle(channels.openProject, (projectId, program) =>
@@ -175,6 +181,31 @@ async function chooseFolder<T>(
   });
   if (response.ok) return { status: 'done', value: (await response.json()) as T };
   return { status: 'rejected', message: await problem(response) };
+}
+
+/** A pasta pessoal não passa pelo seletor, então o consentimento também precisa ser nativo. */
+async function allowPersonalConfig(
+  window: BrowserWindow,
+  backend: Backend,
+  home: string,
+): Promise<Choice<null>> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question',
+    title: 'Configuração pessoal',
+    message: 'Permitir a leitura da sua configuração pessoal do Claude Code?',
+    detail:
+      `O aplicativo vai ler ${home} e os servidores MCP de .claude.json. ` +
+      'Nada é alterado, e senhas e tokens não são exibidos.',
+    buttons: ['Permitir', 'Cancelar'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response !== 0) return { status: 'cancelled' };
+  const answer = await backend.fetch('/api/personal-config', { method: 'POST' });
+  return answer.ok
+    ? { status: 'done', value: null }
+    : { status: 'rejected', message: await problem(answer) };
 }
 
 async function openProject(

@@ -132,6 +132,7 @@ test('a página não acessa rede, disco, Node nem abre janelas', async ({ runnin
     bridge: [
       'addDirectory',
       'addProject',
+      'allowPersonalConfig',
       'getBackendState',
       'getPrograms',
       'onBackendState',

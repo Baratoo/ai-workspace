@@ -67,6 +67,7 @@ describe('rotas da API', () => {
   it.each([
     ['POST', '/api/authorized-directories'],
     ['POST', '/api/projects/individual'],
+    ['POST', '/api/personal-config'],
     ['GET', `/api/projects/${ID}/location`],
     ['PUT', '/api/system/status'],
     ['GET', '/api'],
