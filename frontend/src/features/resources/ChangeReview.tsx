@@ -6,6 +6,7 @@ import { FocusedHeading } from '@/components/ui/focused-heading';
 import { Toolbar } from '@/components/ui/toolbar';
 import { api, type ChangePreview } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { WidensConsent } from './WidensConsent';
 
 const actionLabels = { CREATE: 'novo', UPDATE: 'alterado', DELETE: 'apagado' };
 
@@ -58,15 +59,11 @@ export function ChangeReview({
         </ul>
       )}
       {preview.widens && (
-        <label className="flex items-start gap-2.5 border-b px-5 py-2.5">
-          <input
-            type="checkbox"
-            className="mt-0.5 size-4 accent-primary"
-            checked={accepted}
-            onChange={(event) => setAccepted(event.target.checked)}
-          />
-          Entendo que esta mudança permite ao Claude fazer mais coisas sem perguntar.
-        </label>
+        <WidensConsent
+          className="border-b px-5 py-2.5"
+          accepted={accepted}
+          onChange={setAccepted}
+        />
       )}
       <div role="region" aria-label="Diferenças" tabIndex={0} className="overflow-y-auto pb-6">
         {preview.files.map((file) => (

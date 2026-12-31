@@ -36,6 +36,7 @@ beforeEach(() => {
     exists: false,
     blocked: false,
     warnings: [],
+    widens: false,
     reason: null,
     changeId: 'c1',
     fingerprint: 'fp',
@@ -113,6 +114,15 @@ it('não instala quando está bloqueada ou já existe', async () => {
   expect(await screen.findByText('É também um plugin')).toBeVisible();
   expect(screen.getByText(/Já existe deploy no destino/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Instalar' })).toBeDisabled();
+});
+
+it('exige um aceite próprio quando amplia permissões', async () => {
+  prepared = { ...prepared, widens: true };
+  await inspect();
+  const consent = await screen.findByRole('checkbox', { name: /sem perguntar/ });
+  expect(screen.getByRole('button', { name: 'Instalar' })).toBeDisabled();
+  await userEvent.click(consent);
+  expect(screen.getByRole('button', { name: 'Instalar' })).toBeEnabled();
 });
 
 it('pede para escolher quando há várias e volta à lista', async () => {
