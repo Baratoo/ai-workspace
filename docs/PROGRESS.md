@@ -20,7 +20,7 @@ O plano [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md) foi executado por inteiro. Pró
 
 | Verificação | Resultado |
 |---|---|
-| `pnpm test:backend` | 301 testes |
+| `pnpm test:backend` | 302 testes |
 | `pnpm test` | 142 testes |
 | `pnpm test:e2e` | 23 testes no Electron real, com axe nos dois temas |
 | `pnpm verify:package` | Instalador 0.6.0 aprovado, com atualização desde a 0.5.0, a 0.1.0 e a 0.0.1 |

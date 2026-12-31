@@ -191,6 +191,23 @@ class TimelineApiTest extends GitTest {
     }
 
     @Test
+    void hidesValuesUnderEnvAndHeadersAtAnyLevel() throws Exception {
+        settings(
+                "{\"x\":{\"a\":{\"env\":{\"FOO\":\""
+                        + SECRET
+                        + "\"}}},\"lista\":[{\"nome\":\"n\",\"headers\":{\"X\":\""
+                        + SECRET
+                        + "\"}}]}");
+        git("add", ".");
+        commit("aninhado");
+        var entry = timeline("").at("/entries/0");
+        assertThat(entry.toString()).doesNotContain(SECRET);
+        assertThat(changes(entry))
+                .contains("SETTING ADDED x.a.env.FOO [\"valor oculto\"]")
+                .anySatisfy(change -> assertThat(change).contains("lista [\"[{", "nome", "•••"));
+    }
+
+    @Test
     void survivesInvalidJsonInOldVersions() throws Exception {
         settings("{quebrado");
         git("add", ".");
