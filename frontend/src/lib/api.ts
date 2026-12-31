@@ -65,6 +65,31 @@ export interface Backup {
   createdAt: string;
 }
 
+export interface SkillEntry {
+  path: string;
+  size: number | null;
+  readable: boolean;
+}
+
+export interface SkillFinding {
+  level: 'BLOCKING' | 'ATTENTION' | 'INFO';
+  code: string;
+  title: string;
+  items: string[];
+}
+
+export interface SkillDetails {
+  files: SkillEntry[];
+  truncated: boolean;
+  findings: SkillFinding[];
+}
+
+/** Texto do arquivo, ou o motivo de não poder ser mostrado. */
+export interface FileContent {
+  text: string | null;
+  problem: string | null;
+}
+
 /** Erro da API com o código estável que a interface pode tratar. */
 export class ApiError extends Error {
   constructor(
@@ -104,6 +129,10 @@ const PROJECTS = '/api/projects';
 const instructions = (projectId: string, key = '') =>
   `${PROJECTS}/${projectId}/instructions${key && `/${key}`}`;
 
+const skills = (projectId: string) => `${PROJECTS}/${projectId}/skills`;
+const skillQuery = ({ kind, scope, name }: InventoryItem) =>
+  new URLSearchParams({ kind, scope, name }).toString();
+
 export const api = {
   systemStatus: () => get<SystemStatus>('/api/system/status'),
   directories: () => get<AuthorizedDirectory[]>(DIRECTORIES),
@@ -128,6 +157,13 @@ export const api = {
     send<InstructionsDocument>('POST', `${instructions(projectId, key)}/backups/${id}/restore`, {
       baseHash,
     }),
+  skills: (projectId: string) => get<Inventory>(skills(projectId)),
+  skillDetails: (projectId: string, item: InventoryItem) =>
+    get<SkillDetails>(`${skills(projectId)}/details?${skillQuery(item)}`),
+  skillFile: (projectId: string, item: InventoryItem, path: string) =>
+    get<FileContent>(
+      `${skills(projectId)}/file?${skillQuery(item)}&path=${encodeURIComponent(path)}`,
+    ),
   personalConfig: () => get<{ allowed: boolean; path: string }>('/api/personal-config'),
   revokePersonalConfig: () => remove('/api/personal-config'),
   entries: (id: string, segments: string[]) =>

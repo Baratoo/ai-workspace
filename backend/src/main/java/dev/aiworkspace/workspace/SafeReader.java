@@ -56,6 +56,22 @@ public class SafeReader {
         }
     }
 
+    /** Conteúdo bruto; nulo se não existir, passar do limite ou não puder ser lido. */
+    public byte[] readBytes(Path root, String relativePath, int maxBytes) {
+        try {
+            var file = resolver.resolveInside(root, relativePath);
+            if (!Files.isRegularFile(file)) {
+                return null;
+            }
+            try (var stream = Files.newInputStream(file)) {
+                var bytes = stream.readNBytes(maxBytes + 1);
+                return bytes.length > maxBytes ? null : bytes;
+            }
+        } catch (ApiException | IOException e) {
+            return null;
+        }
+    }
+
     /** Itens de uma pasta; vazio se ela não existir ou não puder ser lida. */
     public List<DirectoryEntry> list(Path root, String relativePath) {
         try {

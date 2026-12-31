@@ -34,6 +34,8 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | Não documentado: como objetos (`env`, `enabledPlugins`) se combinam entre escopos | [settings](https://code.claude.com/docs/en/settings) |
 | Skill vence comando de mesmo nome; comando em subpasta vira `pasta:nome` | [skills](https://code.claude.com/docs/en/skills) |
 | Política da organização no Windows: arquivos em `C:\Program Files\ClaudeCode`, registro e servidor | [managed-settings](https://code.claude.com/docs/en/managed-settings) |
+| Em Skills, `` !`cmd` `` e blocos ` ```! ` rodam ao carregar, só no início da linha ou após espaço | [skills](https://code.claude.com/docs/en/skills) |
+| Pasta de Skill com `.claude-plugin/plugin.json` carrega como plugin, com hooks, subagents e MCP | [skills](https://code.claude.com/docs/en/skills) |
 | Permissões: negar, perguntar, permitir, nesta ordem; especificidade não importa | [permissions](https://code.claude.com/docs/en/permissions) |
 
 ## Plataforma

@@ -34,6 +34,7 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
     path: new RegExp(`^${INSTRUCTIONS}/[a-z]+/backups/${UUID}/restore$`),
     body: true,
   },
+  { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/skills(?:/details|/file)?$`) },
   { method: 'GET', path: /^\/api\/personal-config$/ },
   { method: 'DELETE', path: /^\/api\/personal-config$/ },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/entries$`) },

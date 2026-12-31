@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { InstructionsView } from '@/features/instructions/InstructionsView';
 import { InventoryView } from '@/features/settings/InventoryView';
+import { SkillsView } from '@/features/skills/SkillsView';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/desktop';
 import { ProjectFiles } from './ProjectFiles';
@@ -13,6 +14,7 @@ const tabs = [
   { id: 'overview', label: 'Visão geral' },
   { id: 'settings', label: 'Configurações' },
   { id: 'instructions', label: 'Instruções' },
+  { id: 'skills', label: 'Skills' },
   { id: 'files', label: 'Arquivos' },
 ] as const;
 
@@ -48,6 +50,7 @@ export function ProjectDetails({
           {tab === 'overview' && <ProjectOverview project={project} remove={remove} />}
           {tab === 'settings' && <InventoryView projectId={project.id} />}
           {tab === 'instructions' && <InstructionsView projectId={project.id} />}
+          {tab === 'skills' && <SkillsView projectId={project.id} />}
           {tab === 'files' && <ProjectFiles project={project} />}
         </Tabs>
       ) : (

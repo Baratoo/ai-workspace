@@ -44,7 +44,7 @@ Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) e `instructions` (CLAUDE.md). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) `instructions` (CLAUDE.md) e `skill` (Skills e inspeção). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 

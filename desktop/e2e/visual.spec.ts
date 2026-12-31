@@ -40,7 +40,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const personal = join(temp, 'perfil/claude');
     mkdirSync(join(personal, 'skills/deploy'), { recursive: true });
     writeFileSync(join(personal, 'settings.json'), '{"model":"opus"}');
-    writeFileSync(join(personal, 'skills/deploy/SKILL.md'), '---\ndescription: Publica\n---\n');
+    writeFileSync(
+      join(personal, 'skills/deploy/SKILL.md'),
+      '---\ndescription: Publica o sistema\nallowed-tools: Bash(git push *)\n---\n# Publicar\n',
+    );
     mkdirSync(join(temp, 'portal/.git'), { recursive: true });
     await answerPicker(app, temp);
     await page.getByRole('button', { name: 'Adicionar' }).click();
@@ -77,6 +80,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await capture('revisao');
     await page.getByRole('button', { name: 'Voltar' }).click();
     await page.getByRole('button', { name: 'Descartar' }).click();
+
+    await page.getByRole('tab', { name: 'Skills' }).click();
+    await expect(page.getByRole('button', { name: /deploy/ })).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('skills');
+    await page.getByRole('button', { name: /deploy/ }).click();
+    await expect(page.getByText('Ferramentas liberadas sem pedir confirmação')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('skill');
 
     await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();

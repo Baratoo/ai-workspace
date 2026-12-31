@@ -22,6 +22,7 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Queda no meio da gravação | Arquivo temporário descarregado no disco e renomeação atômica | `SafeWriterTest` |
 | Arrepender-se de uma gravação | 20 versões por arquivo, com comparação e restauração | `InstructionsApiTest` |
 | Gravar por meio de link | Pasta e arquivo de destino não podem ser link para fora | `SafeWriterTest` |
+| Conteúdo de Skill vira código na interface | Mostrado sempre como texto; nada é interpretado como HTML ou Markdown | `SkillsView.test.tsx` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
 | Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
 | Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
