@@ -18,3 +18,9 @@ export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 const dateOnly = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
 export const formatDate = (iso: string) => dateOnly.format(new Date(iso));
+
+const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' });
+const time = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' });
+
+export const formatDay = (iso: string) => day.format(new Date(iso));
+export const formatTime = (iso: string) => time.format(new Date(iso));

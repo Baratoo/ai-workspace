@@ -135,6 +135,39 @@ it('edita um campo, revisa a diferença e só então grava', async () => {
   await waitFor(() => expect(calls).toHaveBeenCalledWith('apply', { fingerprint: 'fp' }));
 });
 
+it('revisar logo após digitar espera o campo ser aplicado, sem perder nenhuma edição', async () => {
+  const slow = routes();
+  const header = slow['POST /api/resources/header'];
+  let current: Record<string, unknown> = { description: 'Publica', futuro: 1 };
+  fakeBackend({
+    ...slow,
+    'POST /api/resources/header': async (request: { body: unknown }) => {
+      const { text: sent, changes } = request.body as {
+        text: string;
+        changes: Record<string, string>;
+      };
+      if (Object.keys(changes).length === 0) return header(request);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      current = { ...current, ...changes };
+      const [key, value] = Object.entries(changes)[0]!;
+      return {
+        text: sent.replace('corpo', `${key}=${value}\ncorpo`),
+        fields: current,
+        valid: true,
+      };
+    },
+  });
+  await open();
+  await userEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+  await userEvent.type(await screen.findByLabelText('Descrição (obrigatório)'), ' rápido');
+  await userEvent.type(screen.getByLabelText('Quando usar'), 'sempre');
+  await userEvent.click(screen.getByRole('button', { name: 'Revisar alterações' }));
+  await waitFor(() => expect(calls).toHaveBeenCalled());
+  const [, body] = calls.mock.calls[0] as [string, { text: string }];
+  expect(body.text).toContain('description=Publica rápido');
+  expect(body.text).toContain('when_to_use=sempre');
+});
+
 it('cancelar a revisão não perde o texto', async () => {
   await open();
   await click('Editar');

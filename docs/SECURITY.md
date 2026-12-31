@@ -34,6 +34,10 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Remoção apaga arquivos de outro lugar | Recusa pastas com link; cópia antes de remover | `ImportApiTest` |
 | Interface abre um endereço qualquer | Só `https://github.com/` | `github-url.test.ts` |
 | `git status` executa programa do repositório | `fsmonitor`, hooks, filtros, submódulos, rede e download sob demanda anulados; provado com repositórios hostis e controle no Git comum | `GitApiTest` |
+| Histórico do Git executa programa do repositório | Diff externo, `textconv`, verificação de assinatura e busca de objetos anulados; cada comando novo tem teste hostil com controle | `GitHistoryApiTest` |
+| Entrada vira opção do Git ou lê `.git` | Versão só por hash ou branch que existe; caminho literal, sem `..` nem `.git` | `GitHistoryApiTest` |
+| Senha no endereço de um remoto | Usuário e senha retirados antes de sair do backend | `GitHistoryApiTest` |
+| Segredo no histórico | Ajustes e MCP descritos com valores ocultos, inclusive nos registros locais | `TimelineApiTest` |
 | Repositório faz o Windows enviar credenciais à rede | Recusa de caminhos de rede em `.git`, `alternates` e configuração | `GitApiTest` |
 | Encerrar um programa do usuário por engano | Só encerra o Git enquanto ele está rodando; o Windows reaproveita números de processo | `GitRunnerTest` |
 | Executar um `git.exe` plantado | Caminho absoluto, sem procurar na pasta do projeto | `programs.test.ts` |
@@ -59,6 +63,6 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 ## Regras para o que vem
 
 - **Gravação:** sempre por `ChangeService`, que usa `SafeWriter`. Propriedades desconhecidas são preservadas.
-- **Git:** só por `GitRunner`, depois de `GitRepositoryInspector`. Comando novo (diff, log) pode acionar outros programas, como diff externo e textconv: exige novos testes hostis.
+- **Git:** só por `GitRunner`, depois de `GitRepositoryInspector`. Comando novo exige teste hostil, com controle no Git comum.
 - **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.
 - **Permissões:** nunca ampliar automaticamente.

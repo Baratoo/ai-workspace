@@ -1,10 +1,11 @@
-import { ArrowLeft, Boxes, Folder, LibraryBig, Settings } from 'lucide-react';
+import { ArrowLeft, Boxes, Folder, History, LibraryBig, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DirectoriesView } from '@/features/directories/DirectoriesView';
 import { LibraryView } from '@/features/library/LibraryView';
 import { SettingsView } from '@/features/preferences/SettingsView';
 import { ProjectsView } from '@/features/projects/ProjectsView';
+import { TimelineView } from '@/features/timeline/TimelineView';
 import type { BackendState } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
 import { NavigationProvider, useNavigation } from './navigation';
@@ -12,6 +13,7 @@ import { NavigationProvider, useNavigation } from './navigation';
 const sections = [
   { id: 'projects', label: 'Projetos', icon: Boxes, view: ProjectsView },
   { id: 'library', label: 'Biblioteca', icon: LibraryBig, view: LibraryView },
+  { id: 'timeline', label: 'Linha do tempo', icon: History, view: TimelineView },
   { id: 'directories', label: 'Pastas', icon: Folder, view: DirectoriesView },
   { id: 'settings', label: 'Ajustes', icon: Settings, view: SettingsView },
 ] as const;

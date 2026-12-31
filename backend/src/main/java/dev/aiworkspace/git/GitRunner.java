@@ -31,7 +31,7 @@ public class GitRunner {
     private static final List<String> INHERITED =
             List.of("SystemRoot", "TEMP", "TMP", "USERPROFILE", "HOME", "LANG");
 
-    private final Semaphore permits = new Semaphore(2);
+    private final Semaphore permits = new Semaphore(4);
     private final Path executable;
     private final Path neutralFolder;
 
@@ -67,7 +67,7 @@ public class GitRunner {
 
     /** Em uma pasta que não é repositório, para que nenhuma configuração de projeto seja lida. */
     InputStream runOutsideRepository(List<String> arguments) throws GitFailure {
-        return run(neutralFolder, arguments, Map.of(), Map.of());
+        return run(neutralFolder, arguments, Map.of(), Map.of(), null);
     }
 
     InputStream runIn(
@@ -75,7 +75,8 @@ public class GitRunner {
             Path gitDirectory,
             Path workTree,
             List<String> arguments,
-            Map<String, String> overrides)
+            Map<String, String> overrides,
+            byte[] input)
             throws GitFailure {
         // Com os dois definidos, o Git não procura repositório nem obedece a core.worktree.
         return run(
@@ -84,14 +85,16 @@ public class GitRunner {
                 Map.of(
                         "GIT_DIR", gitDirectory.toString(),
                         "GIT_WORK_TREE", workTree.toString()),
-                overrides);
+                overrides,
+                input);
     }
 
     private InputStream run(
             Path folder,
             List<String> arguments,
             Map<String, String> location,
-            Map<String, String> overrides)
+            Map<String, String> overrides,
+            byte[] input)
             throws GitFailure {
         var command = new java.util.ArrayList<String>();
         command.add(executable.toString());
@@ -117,6 +120,8 @@ public class GitRunner {
         environment.put("GIT_NO_LAZY_FETCH", "1");
         environment.put("GIT_ALLOW_PROTOCOL", "none");
         environment.put("GIT_TERMINAL_PROMPT", "0");
+        environment.put("GIT_LITERAL_PATHSPECS", "1"); // caminho é caminho, nunca padrão
+        environment.put("GIT_NO_REPLACE_OBJECTS", "1");
         addOverrides(environment, overrides);
 
         try {
@@ -124,7 +129,7 @@ public class GitRunner {
                 throw new GitFailure("fila");
             }
             try {
-                return execute(builder);
+                return execute(builder, input);
             } finally {
                 permits.release();
             }
@@ -136,11 +141,21 @@ public class GitRunner {
         }
     }
 
-    private static InputStream execute(ProcessBuilder builder)
+    private static InputStream execute(ProcessBuilder builder, byte[] input)
             throws IOException, InterruptedException, GitFailure {
         var process = builder.start();
         try {
-            process.getOutputStream().close();
+            // Em outra linha: com muita entrada e muita saída, escrever antes de ler travaria.
+            Thread.ofVirtual()
+                    .start(() -> {
+                        try (var stdin = process.getOutputStream()) {
+                            if (input != null) {
+                                stdin.write(input);
+                            }
+                        } catch (IOException e) {
+                            // O Git terminou antes de ler tudo; a saída dirá o que houve.
+                        }
+                    });
             var output =
                     CompletableFuture.supplyAsync(
                             () -> {

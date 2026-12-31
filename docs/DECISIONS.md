@@ -41,3 +41,6 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 à 30, do MVP; da 31
 | 35 | Permissão de alterar `~/.claude` separada da de ler | O efeito vale para todos os projetos | Uma permissão só |
 | 36 | Não integrar o skills.sh | A API oficial exige identidade da Vercel e o site bloqueia `/api/` a robôs | Usar a busca não documentada |
 | 37 | `overrides` para `tar`, `minimatch` e `semver` no empacotador | Zera 36 alertas; aprovado com instalação, duas atualizações e fuses | Esperar o `electron-builder` 27, ainda alfa |
+| 38 | Diferenças calculadas na interface a partir das duas versões do arquivo | Um só componente de comparação e nenhum `git diff` com texto, que poderia acionar programas | Mostrar a saída de `git diff -p` |
+| 39 | Histórico local sem vigiar o disco: compara quando a tela é aberta | Sem processo em segundo plano; a data é a da percepção, e a tela diz | Observador de arquivos |
+| 40 | Mudança feita pelo aplicativo não gera registro local | Ela já é uma operação; sem duplicidade | Mostrar as duas |

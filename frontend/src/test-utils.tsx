@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { NavigationProvider, type Route } from '@/app/navigation';
-import type { ChangePreview } from '@/lib/api';
+import type { ChangePreview, GitStatus } from '@/lib/api';
 import type { AuthorizedDirectory, BackendState, DesktopBridge, Project } from '@/lib/desktop';
 
 export const project = (id: string, path: string, extra: Partial<Project> = {}): Project => ({
@@ -93,5 +93,19 @@ export const preview = (extra: Partial<ChangePreview> = {}): ChangePreview => ({
       readable: true,
     },
   ],
+  ...extra,
+});
+
+export const gitStatus = (extra: Partial<GitStatus> = {}): GitStatus => ({
+  state: 'OK',
+  branch: 'main',
+  commit: 'c'.repeat(40),
+  changes: 0,
+  files: [],
+  upstream: null,
+  ahead: 0,
+  behind: 0,
+  lastFetch: null,
+  message: null,
   ...extra,
 });
