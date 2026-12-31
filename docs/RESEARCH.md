@@ -28,6 +28,14 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | `~/.claude/skills/synced` é reservado às Skills do claude.ai | [skills](https://code.claude.com/docs/en/skills) |
 | Subagents: o do projeto vence o pessoal, ao contrário das Skills | [sub-agents](https://code.claude.com/docs/en/sub-agents) |
 | MCP: local e usuário em `~/.claude.json`; projeto em `.mcp.json` | [mcp](https://code.claude.com/docs/en/mcp) |
+| Hooks de todos os escopos se somam; `disableAllHooks` desliga, menos os da organização | [hooks](https://code.claude.com/docs/en/hooks) |
+| `allowManagedHooksOnly` e `managed-mcp.json` anulam os do usuário e do projeto | [hooks](https://code.claude.com/docs/en/hooks), [managed-mcp](https://code.claude.com/docs/en/managed-mcp) |
+| Listas de settings se somam; `fallbackModel`, `modelPicker`, `availableModels` e `modelSettings` têm regras próprias | [settings](https://code.claude.com/docs/en/settings) |
+| Não documentado: como objetos (`env`, `enabledPlugins`) se combinam entre escopos | [settings](https://code.claude.com/docs/en/settings) |
+| Skill vence comando de mesmo nome; comando em subpasta vira `pasta:nome` | [skills](https://code.claude.com/docs/en/skills) |
+| Política da organização no Windows: arquivos em `C:\Program Files\ClaudeCode`, registro e servidor | [managed-settings](https://code.claude.com/docs/en/managed-settings) |
+| Em Skills, `` !`cmd` `` e blocos ` ```! ` rodam ao carregar, só no início da linha ou após espaço | [skills](https://code.claude.com/docs/en/skills) |
+| Pasta de Skill com `.claude-plugin/plugin.json` carrega como plugin, com hooks, subagents e MCP | [skills](https://code.claude.com/docs/en/skills) |
 | Permissões: negar, perguntar, permitir, nesta ordem; especificidade não importa | [permissions](https://code.claude.com/docs/en/permissions) |
 
 ## Plataforma
@@ -39,9 +47,21 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | Electron 45 tem suporte até 27/04/2027 | [endoflife.date](https://endoflife.date/electron) |
 | Protocolo próprio é recomendado no lugar de `file://` | [Electron Security](https://www.electronjs.org/docs/latest/tutorial/security) |
 | `typescript-eslint` ainda não suporta TypeScript 7 | [issue 12518](https://github.com/typescript-eslint/typescript-eslint/issues/12518) |
+| API do GitHub sem conta: 60 consultas por hora; árvore grande vem com `truncated` | [limites](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
+
+## Git
+
+| Fato | Fonte |
+|---|---|
+| A configuração de um repositório pode executar programas em `git status`, por `core.fsmonitor` e por filtros | [Sonar](https://www.sonarsource.com/blog/securing-developer-tools-git-integrations), [justinsteven](https://github.com/justinsteven/advisories/blob/main/2022_git_buried_bare_repos_and_fsmonitor_various_abuses.md) |
+| `GIT_OPTIONAL_LOCKS`, `GIT_NO_LAZY_FETCH`, `GIT_ALLOW_PROTOCOL` e `GIT_CEILING_DIRECTORIES` | [git](https://git-scm.com/docs/git) |
+| `GIT_CONFIG_COUNT` define configuração pelo ambiente, com precedência sobre os arquivos | [git-config](https://git-scm.com/docs/git-config) |
 
 ## Descobertas na implementação
 
+- No Windows, `Process.descendants()` de um processo já encerrado pode devolver programas alheios, porque os números são reaproveitados: 40 de 1.061 execuções em um experimento local. Encerre descendentes só com o processo vivo.
+- O Git só chama o filtro `clean` em `status` quando o arquivo tem o mesmo tamanho e data diferente. Sem isso, um teste de filtro hostil passa sem provar nada.
+- Na árvore do GitHub, pastas vêm sem `size`; o Jackson 3 recusa campo ausente em tipo primitivo. O teste com servidor falso só pegou isso depois da prova real.
 - `Path.toRealPath()` aceita `NUL` e `CON` como se fossem arquivos da pasta; é preciso recusar nomes de dispositivo.
 - Junctions do Windows aparecem em Java como `isOther()`, não como link simbólico.
 - `app.process()` do Playwright com Electron é um `cmd.exe` intermediário no Windows.

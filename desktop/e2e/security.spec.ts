@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { answerPicker, test } from './app';
+import { addProject, test } from './app';
 
 test.beforeEach(async ({ running: { page } }) => {
   await expect(page.getByText('Serviço local ativo')).toBeVisible({ timeout: 30_000 });
@@ -48,29 +48,39 @@ test('a interface não alcança rotas fora da lista', async ({ running: { page }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path }),
       }),
+      individual: await status('/api/projects/individual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      }),
       unknown: await status('/api/actuator'),
       encoded: await status('/api/system%2fstatus'),
       directories: await (await fetch('/api/authorized-directories')).json(),
     };
   }, target);
-  expect(result).toEqual({ authorize: 403, unknown: 403, encoded: 403, directories: [] });
+  expect(result).toEqual({
+    authorize: 403,
+    individual: 403,
+    unknown: 403,
+    encoded: 403,
+    directories: [],
+  });
 });
 
-test('a pasta autorizada não permite subir de nível', async ({ running: { app, page }, temp }) => {
+test('o projeto não permite subir de nível', async ({ running, temp }) => {
   const project = join(temp, 'projeto');
   mkdirSync(project);
   writeFileSync(join(temp, 'segredo.txt'), 'segredo');
-  await answerPicker(app, project);
-  await page.getByRole('button', { name: 'Autorizar' }).click();
-  await expect(page.getByText('Esta pasta está vazia.')).toBeVisible();
+  await addProject(running, project);
+  const { page } = running;
 
   const statuses = await page.evaluate(async () => {
-    const [directory] = await (await fetch('/api/authorized-directories')).json();
+    const [project] = await (await fetch('/api/projects')).json();
     const paths = ['..', '../', '..\\', 'C:/Windows', '/', '//localhost/c$', 'NUL', '...', '.. '];
     return Promise.all(
       paths.map(async (path) => {
         const query = encodeURIComponent(path);
-        const url = `/api/authorized-directories/${directory.id}/entries?path=${query}`;
+        const url = `/api/projects/${project.id}/entries?path=${query}`;
         return (await fetch(url)).status;
       }),
     );
@@ -119,7 +129,18 @@ test('a página não acessa rede, disco, Node nem abre janelas', async ({ runnin
     evalBlocked: true,
     node: [],
     popup: true,
-    bridge: ['chooseDirectory', 'getBackendState', 'onBackendState', 'openLogs', 'restartBackend'],
+    bridge: [
+      'addDirectory',
+      'addProject',
+      'allowPersonalConfig',
+      'getBackendState',
+      'getPrograms',
+      'onBackendState',
+      'openGitHub',
+      'openLogs',
+      'openProject',
+      'restartBackend',
+    ],
   });
 
   await page.evaluate(() => {

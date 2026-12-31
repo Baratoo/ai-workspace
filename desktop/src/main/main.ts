@@ -9,10 +9,20 @@ import {
   shell,
 } from 'electron';
 import { join } from 'node:path';
-import { channels, type AuthorizedDirectory, type ChooseDirectoryResult } from '../shared/bridge';
-import { APP_ORIGIN, bundledAssets, createAppProtocolHandler } from './app-protocol';
+import {
+  channels,
+  programs,
+  type AuthorizedDirectory,
+  type Choice,
+  type Program,
+  type Project,
+} from '../shared/bridge';
+import { APP_ORIGIN, bundledAssets, createAppProtocolHandler, UUID } from './app-protocol';
 import { Backend } from './backend';
+import { claudePaths } from './claude-paths';
 import { createLog } from './log';
+import { isGitHubUrl } from './github-url';
+import { findGit, findPrograms, openWith } from './programs';
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -37,11 +47,14 @@ async function run(): Promise<void> {
   const dataDirectory = join(app.getPath('userData'), 'data');
   const logDirectory = join(dataDirectory, 'logs');
   const log = createLog(logDirectory);
+  const claude = claudePaths(process.env, app.getPath('home'));
   const mainWindow = () => BrowserWindow.getAllWindows()[0];
 
   const backend = new Backend({
     ...(app.isPackaged ? packagedPaths() : developmentPaths()),
     dataDirectory,
+    claude,
+    gitPath: findGit(process.env),
     log,
     onState: (state) => mainWindow()?.webContents.send(channels.backendState, state),
   });
@@ -64,6 +77,22 @@ async function run(): Promise<void> {
   app.on('web-contents-created', (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
     contents.on('will-navigate', (event) => event.preventDefault());
+    contents.on('will-prevent-unload', (event) => {
+      const window = BrowserWindow.fromWebContents(contents);
+      const answer = window
+        ? dialog.showMessageBoxSync(window, {
+            type: 'warning',
+            title: 'Texto não salvo',
+            message: 'Há alterações não salvas em um arquivo de instruções.',
+            detail: 'Se sair agora, elas serão perdidas.',
+            buttons: ['Continuar editando', 'Sair sem salvar'],
+            defaultId: 0,
+            cancelId: 0,
+            noLink: true,
+          })
+        : 1;
+      if (answer === 1) event.preventDefault(); // aqui, prevenir significa permitir a saída
+    });
     contents.on('will-attach-webview', (event) => event.preventDefault());
   });
 
@@ -86,8 +115,8 @@ async function run(): Promise<void> {
   );
 
   /** Registra um canal que só responde à janela do aplicativo. */
-  const handle = <T>(channel: string, action: () => T) =>
-    ipcMain.handle(channel, (event) => {
+  const handle = <T>(channel: string, action: (...args: unknown[]) => T) =>
+    ipcMain.handle(channel, (event, ...args: unknown[]) => {
       const frame = event.senderFrame;
       if (
         event.sender !== mainWindow()?.webContents ||
@@ -96,7 +125,7 @@ async function run(): Promise<void> {
       ) {
         throw new Error('Origem não autorizada');
       }
-      return action();
+      return action(...args);
     });
 
   handle(channels.getBackendState, () => backend.state);
@@ -104,7 +133,28 @@ async function run(): Promise<void> {
   handle(channels.openLogs, async () => {
     await shell.openPath(logDirectory);
   });
-  handle(channels.chooseDirectory, () => chooseDirectory(mainWindow()!, backend));
+  handle(channels.addProject, () =>
+    chooseFolder<Project>(mainWindow()!, backend, 'Adicionar projeto', '/api/projects/individual'),
+  );
+  handle(channels.addDirectory, () =>
+    chooseFolder<AuthorizedDirectory>(
+      mainWindow()!,
+      backend,
+      'Adicionar diretório com vários projetos',
+      '/api/authorized-directories',
+    ),
+  );
+  handle(channels.allowPersonalConfig, () =>
+    allowPersonalConfig(mainWindow()!, backend, claude.home),
+  );
+  handle(channels.openGitHub, async (url) => {
+    if (isGitHubUrl(url)) await shell.openExternal(url);
+  });
+  const programPaths = findPrograms(process.env);
+  handle(channels.getPrograms, () => Object.keys(programPaths) as Program[]);
+  handle(channels.openProject, (projectId, program) =>
+    openProject(backend, programPaths, projectId, program),
+  );
 
   backend.start();
   await createWindow().loadURL(`${APP_ORIGIN}/`);
@@ -132,26 +182,82 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-async function chooseDirectory(
+/** A pasta sai do seletor nativo direto para o backend; a interface só recebe o resultado. */
+async function chooseFolder<T>(
   window: BrowserWindow,
   backend: Backend,
-): Promise<ChooseDirectoryResult> {
+  title: string,
+  route: string,
+): Promise<Choice<T>> {
   const { canceled, filePaths } = await dialog.showOpenDialog(window, {
-    title: 'Autorizar pasta',
-    buttonLabel: 'Autorizar',
+    title,
+    buttonLabel: 'Adicionar',
     properties: ['openDirectory'],
   });
   if (canceled || !filePaths[0]) return { status: 'cancelled' };
-  const response = await backend.fetch('/api/authorized-directories', {
+  const response = await backend.fetch(route, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ path: filePaths[0] }),
   });
-  if (response.ok) {
-    return { status: 'authorized', directory: (await response.json()) as AuthorizedDirectory };
+  if (response.ok) return { status: 'done', value: (await response.json()) as T };
+  return { status: 'rejected', message: await problem(response) };
+}
+
+/** A pasta pessoal não passa pelo seletor, então o consentimento também precisa ser nativo. */
+async function allowPersonalConfig(
+  window: BrowserWindow,
+  backend: Backend,
+  home: string,
+): Promise<Choice<null>> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question',
+    title: 'Configuração pessoal',
+    message: 'Permitir a leitura da sua configuração pessoal do Claude Code?',
+    detail:
+      `O aplicativo vai ler ${home} e os servidores MCP de .claude.json. ` +
+      'Nada é alterado, e senhas e tokens não são exibidos.',
+    buttons: ['Permitir', 'Cancelar'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response !== 0) return { status: 'cancelled' };
+  const answer = await backend.fetch('/api/personal-config', { method: 'POST' });
+  return answer.ok
+    ? { status: 'done', value: null }
+    : { status: 'rejected', message: await problem(answer) };
+}
+
+async function openProject(
+  backend: Backend,
+  programPaths: ReturnType<typeof findPrograms>,
+  projectId: unknown,
+  program: unknown,
+): Promise<string | undefined> {
+  const chosen = programs.find((name) => name === program);
+  const executable = chosen && programPaths[chosen];
+  if (!executable || typeof projectId !== 'string' || !new RegExp(`^${UUID}$`).test(projectId)) {
+    return 'Programa não encontrado neste computador.';
   }
-  const problem = (await response.json().catch(() => ({}))) as { detail?: string };
-  return { status: 'rejected', message: problem.detail ?? 'Não foi possível autorizar a pasta.' };
+  const response = await backend.fetch(`/api/projects/${projectId}/location`);
+  if (!response.ok) return problem(response);
+  const { path } = (await response.json()) as { path: string };
+  try {
+    if (chosen === 'explorer') {
+      // O explorer.exe interpreta vírgulas no argumento; a API recebe o caminho inteiro.
+      return (await shell.openPath(path)) === '' ? undefined : 'Não foi possível abrir a pasta.';
+    }
+    await openWith(chosen, executable, path, process.env);
+    return undefined;
+  } catch {
+    return 'Não foi possível abrir o programa.';
+  }
+}
+
+async function problem(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => ({}))) as { detail?: string };
+  return body.detail ?? 'O serviço local não respondeu como esperado.';
 }
 
 function packagedPaths() {
@@ -168,6 +274,8 @@ function developmentPaths() {
     javaPath: join(repositoryRoot, '.tools/jdk-25/bin', javaExecutable()),
     jarPath: join(repositoryRoot, 'backend/target/ai-workspace-backend.jar'),
     workingDirectory: join(repositoryRoot, 'backend/target'),
+    // Só no desenvolvimento: os testes usam um GitHub falso.
+    githubUrl: process.env['AIW_GITHUB_URL'],
   };
 }
 

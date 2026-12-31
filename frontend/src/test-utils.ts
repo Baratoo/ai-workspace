@@ -1,0 +1,64 @@
+import { vi } from 'vitest';
+import type { AuthorizedDirectory, BackendState, DesktopBridge, Project } from '@/lib/desktop';
+
+export const project = (id: string, path: string, extra: Partial<Project> = {}): Project => ({
+  id,
+  directoryId: 'd1',
+  name: path.slice(path.lastIndexOf('\\') + 1),
+  path,
+  available: true,
+  markers: { claude: true, git: true, technologies: ['Delphi'] },
+  ...extra,
+});
+
+export const directory = (id: string, path: string): AuthorizedDirectory => ({
+  id,
+  path,
+  kind: 'COLLECTION',
+  createdAt: '2026-12-31T12:00:00Z',
+});
+
+type Handler = (request: { url: URL; body: unknown }) => unknown;
+
+/** Backend falso por rota ("GET /api/projects"). Devolver Response permite simular erros. */
+export function fakeBackend(routes: Record<string, Handler>) {
+  const fetchMock = vi.fn(async (path: string, init?: RequestInit): Promise<Response> => {
+    const url = new URL(path, 'app://bundle');
+    const key = `${init?.method ?? 'GET'} ${url.pathname}`;
+    const handler = routes[key];
+    if (!handler) throw new Error(`rota inesperada: ${key}`);
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    const result = await handler({ url, body });
+    if (result instanceof Response) return result;
+    return result === undefined ? new Response(null, { status: 204 }) : Response.json(result);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+export const problem = (status: number, detail: string, code = 'ERRO') =>
+  Response.json({ detail, code }, { status });
+
+export function fakeDesktop() {
+  let notify: (state: BackendState) => void = () => undefined;
+  const desktop = {
+    getBackendState: vi.fn<DesktopBridge['getBackendState']>(async () => ({ status: 'ready' })),
+    onBackendState: vi.fn<DesktopBridge['onBackendState']>((listener) => {
+      notify = listener;
+      return () => undefined;
+    }),
+    restartBackend: vi.fn<DesktopBridge['restartBackend']>(async () => undefined),
+    addProject: vi.fn<DesktopBridge['addProject']>(async () => ({ status: 'cancelled' })),
+    addDirectory: vi.fn<DesktopBridge['addDirectory']>(async () => ({ status: 'cancelled' })),
+    allowPersonalConfig: vi.fn<DesktopBridge['allowPersonalConfig']>(async () => ({
+      status: 'done',
+      value: null,
+    })),
+    getPrograms: vi.fn<DesktopBridge['getPrograms']>(async () => ['explorer', 'vscode']),
+    openProject: vi.fn<DesktopBridge['openProject']>(async () => undefined),
+    openGitHub: vi.fn<DesktopBridge['openGitHub']>(async () => undefined),
+    openLogs: vi.fn<DesktopBridge['openLogs']>(async () => undefined),
+  };
+  window.desktop = desktop;
+  return { desktop, notify: (state: BackendState) => notify(state) };
+}

@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 
 export function DiagnosticsView() {
-  const status = useLoad('status', api.systemStatus);
+  const [status] = useLoad('status', api.systemStatus);
 
   return (
     <main className="overflow-y-auto">
@@ -20,6 +20,7 @@ export function DiagnosticsView() {
         <dl className="grid grid-cols-[180px_1fr] px-5 py-3">
           <Row label="Versão do aplicativo" value={status.data.appVersion} />
           <Row label="Java" value={status.data.javaVersion} />
+          <Row label="Git" value={status.data.gitVersion ?? 'Não encontrado'} />
           <Row label="SQLite" value={status.data.sqliteVersion} />
           <Row label="Esquema do banco" value={`Versão ${status.data.schemaVersion}`} />
         </dl>

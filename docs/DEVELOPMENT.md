@@ -7,7 +7,7 @@
 | Node.js | 24 | `.nvmrc` |
 | pnpm | 12.31.0 | `packageManager` |
 | JDK | Temurin 25.0.5.1 | `pnpm run setup:jdk`, em `.tools/`, com SHA-256 conferido |
-| Maven | 3.9.16 | Pelo Wrapper; não instale |
+| Maven | 3.10.3 | Pelo Wrapper; não instale |
 
 Na IDE, aponte o SDK do projeto para `.tools/jdk-25`. Não altere `JAVA_HOME`.
 
@@ -28,6 +28,10 @@ Os testes de ponta a ponta usam o resultado de `pnpm build`; compile antes.
 | Rotas e arquivos do `app://` | `desktop/src/main/app-protocol.test.ts` |
 | Integração, processos, segurança, acessibilidade | `desktop/e2e` |
 | Instalador | `pnpm verify:package` |
+
+`verify:package` aceita o caminho de um instalador anterior e prova também a atualização.
+
+Os testes nunca leem a sua configuração do Claude Code: o backend não tem caminho padrão para ela, e os testes no Electron usam `CLAUDE_CONFIG_DIR` em pasta temporária. O GitHub é falso (`AIW_GITHUB_URL`).
 
 As capturas dos dois temas ficam em `desktop/test-results/visual`.
 

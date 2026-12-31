@@ -1,14 +1,16 @@
-import { Activity, Folder } from 'lucide-react';
+import { Activity, Boxes, Folder } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DiagnosticsView } from '@/features/diagnostics/DiagnosticsView';
 import { DirectoriesView } from '@/features/directories/DirectoriesView';
+import { ProjectsView } from '@/features/projects/ProjectsView';
 import type { BackendState } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
 
 const sections = [
-  { id: 'directories', label: 'Pastas', icon: Folder },
-  { id: 'diagnostics', label: 'Diagnóstico', icon: Activity },
+  { id: 'projects', label: 'Projetos', icon: Boxes, view: ProjectsView },
+  { id: 'directories', label: 'Pastas', icon: Folder, view: DirectoriesView },
+  { id: 'diagnostics', label: 'Diagnóstico', icon: Activity, view: DiagnosticsView },
 ] as const;
 
 type SectionId = (typeof sections)[number]['id'];
@@ -21,10 +23,11 @@ const statusLabels: Record<BackendState['status'], string> = {
 
 export function App() {
   const backend = useBackendState();
-  const [section, setSection] = useState<SectionId>('directories');
+  const [section, setSection] = useState<SectionId>('projects');
+  const View = sections.find(({ id }) => id === section)!.view;
 
   return (
-    <div className="grid h-full grid-cols-[196px_1fr]">
+    <div className="grid h-full grid-cols-[164px_1fr] min-[1000px]:grid-cols-[196px_1fr]">
       <nav aria-label="Principal" className="flex flex-col gap-0.5 border-r bg-rail p-2.5">
         <p className="px-2.5 pt-1.5 pb-3 font-semibold">AI Workspace</p>
         {sections.map(({ id, label, icon: Icon }) => (
@@ -53,11 +56,7 @@ export function App() {
         </p>
       </nav>
       {backend.status === 'ready' ? (
-        section === 'directories' ? (
-          <DirectoriesView />
-        ) : (
-          <DiagnosticsView />
-        )
+        <View />
       ) : (
         <main className="p-6">
           {backend.status === 'failed' && <BackendFailure message={backend.message} />}

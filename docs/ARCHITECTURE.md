@@ -29,7 +29,7 @@ Se o Electron cair, o sistema fecha o stdin e o backend termina sozinho. Se o ba
 ## Comunicação
 
 - A interface usa URLs relativas (`/api/...`) no protocolo `app://bundle`. O processo principal só repassa método e caminho presentes em `INTERFACE_ROUTES`.
-- `POST /api/authorized-directories` não está na lista: só o processo principal chama, após o seletor nativo.
+- Adicionar pasta ou projeto individual e obter o caminho de um projeto ficam fora da lista: só o processo principal chama, após o seletor nativo ou para abrir outro programa.
 - Erros seguem `application/problem+json`, com `detail` exibível e `code` estável.
 
 ## Dados
@@ -37,14 +37,29 @@ Se o Electron cair, o sistema fecha o stdin e o backend termina sozinho. Se o ba
 `%APPDATA%\AI Workspace\data` (no desenvolvimento, `AI Workspace Dev`):
 
 - `ai-workspace.db`: SQLite em WAL, migrado pelo Flyway na inicialização.
+- `backups/`: versões anteriores dos arquivos gravados pelo aplicativo.
+- `removed-skills/`: cópias das Skills removidas pelo aplicativo.
 - `logs/backend.log` e `logs/desktop.log`, com rotação.
 
 Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system` e `workspace`. O acesso a disco passa por `AuthorizedPathResolver`.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) `project` (cadastro e busca) `claude` (inventário e precedência) `instructions` (CLAUDE.md) `skill` (Skills, inspeção e importação) e `git` (branch e pendências). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 
 `jlink` gera um runtime só com os módulos necessários. O `electron-builder` empacota Electron, interface, JAR e runtime em um instalador NSIS por usuário, sem privilégio de administrador.
+
+## Inventário do Claude Code
+
+`InventoryService` lê, a cada abertura da aba, o que o Claude Code encontraria no projeto. Nada fica guardado. `Precedence` contém as regras de quem vence, uma por tipo de recurso, e `SettingsKeys` a tabela oficial de chaves. Acima da pasta autorizada nada é lido. A configuração pessoal entra só com consentimento.
+
+## Importação de Skills
+
+```text
+endereço ─► commit ─► árvore ─► arquivos (SHA-1 conferido) ─► inspeção ─► confirmação ─► projeto
+             api.github.com        raw.githubusercontent.com      memória do backend
+```
+
+São de 2 a 5 consultas à API, dentro do limite de 60 por hora sem conta; os arquivos não contam. `AIW_GITHUB_URL` troca o GitHub por um falso, só no desenvolvimento.

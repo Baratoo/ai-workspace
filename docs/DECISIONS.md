@@ -1,6 +1,6 @@
 # Decisões
 
-Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; a 16 foi definida pelo autor para o MVP e ainda não está implementada.
+Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 
 | # | Decisão | Motivo | Alternativa descartada |
 |---|---|---|---|
@@ -20,3 +20,17 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; a 16 foi definida pelo aut
 | 14 | Sem hooks, subagents ou MCP no projeto | Nenhum uso concreto ainda | Criar por antecipação |
 | 15 | Sem roteador, React Query ou Radix | Duas telas e três consultas não justificam | Adicionar quando houver necessidade |
 | 16 | Adicionar projeto individual ou diretório com vários projetos, identificados automaticamente | Atende quem tem um projeto isolado e quem agrupa todos em uma pasta | Pasta autorizada ser sempre um único projeto |
+| 17 | Projeto individual também cria uma pasta autorizada, que some com ele | Uma única regra de acesso para tudo | Duas formas de autorização |
+| 18 | Projetos encontrados entram após confirmação | O usuário descarta o que não interessa | Entrada automática |
+| 19 | Terminal aberto por `cmd /c start` com argumentos fixos e a pasta como diretório de trabalho | O Node não cria janela de console no Windows; assim o nome da pasta nunca é interpretado | Montar o comando com o caminho |
+| 20 | Regras de settings.json em tabela gerada da referência oficial (`settings-keys.tsv`) | 265 chaves com escopo e tipo, sem depender de memória | Codificar regras à mão |
+| 21 | Estado "não verificado" quando a documentação não define o resultado | Errar com aparência de certeza é pior que não saber | Supor a regra mais provável |
+| 22 | `diff` (jsdiff) no frontend | Comparação de linhas testada, sem dependências próprias, BSD-3 | Algoritmo próprio |
+| 23 | Editor de texto simples, com revisão obrigatória das diferenças | Edição curta e segura; o editor completo já é a IDE | CodeMirror ou Monaco |
+| 24 | Só leitura para arquivo em outra codificação ou com finais de linha misturados | Gravar mudaria linhas que o usuário não tocou | Converter em silêncio |
+| 25 | Baixar arquivo por arquivo no commit, sem ZIP | Só o necessário, conferido com o hash do Git, sem risco de bomba de compressão | ZIP do repositório inteiro |
+| 26 | Skill em memória até instalar, com impressão digital | O instalado é exatamente o inspecionado; nada de terceiros no disco antes da confirmação | Pasta temporária |
+| 27 | Skill com `.claude-plugin` não é importada no MVP | Traz hooks e servidores MCP que a tela ainda não mostra | Importar com aviso |
+| 28 | Só remover Skills instaladas pelo aplicativo | As outras podem não ter cópia em lugar nenhum | Remover qualquer uma |
+| 29 | Anular todos os filtros do Git, inclusive os do usuário (LFS) | Certeza de que `status` não executa nada | Confiar nos filtros globais: em troca, um arquivo LFS só tocado pode aparecer como pendente |
+| 30 | Recusar repositório com `include` na configuração ou com dados fora da pasta autorizada | Não dá para garantir o que seria lido | Consultar mesmo assim |

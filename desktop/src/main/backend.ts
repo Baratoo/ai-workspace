@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import type { BackendState } from '../shared/bridge';
+import type { ClaudePaths } from './claude-paths';
 import type { Log } from './log';
 
 const READY = /^AIW_READY (\d{1,5})$/;
@@ -15,7 +16,13 @@ export interface BackendOptions {
   javaPath: string;
   jarPath: string;
   dataDirectory: string;
+  /** Configurações que o backend lê; ver `claude-paths.ts`. */
+  claude: ClaudePaths;
   workingDirectory: string;
+  /** Caminho absoluto do Git, se instalado. */
+  gitPath: string | undefined;
+  /** Troca o endereço do GitHub; nunca definido no aplicativo instalado. */
+  githubUrl?: string | undefined;
   log: Log;
   onState: (state: BackendState) => void;
   startTimeoutMs?: number;
@@ -41,7 +48,8 @@ export class Backend {
 
   start(): void {
     if (this.process) return;
-    const { javaPath, jarPath, dataDirectory, workingDirectory, log } = this.options;
+    const { javaPath, jarPath, dataDirectory, claude, workingDirectory, gitPath, githubUrl, log } =
+      this.options;
     this.setState({ status: 'starting' });
 
     const token = randomBytes(32).toString('base64url');
@@ -51,10 +59,18 @@ export class Backend {
         '-Xmx256m',
         '-XX:+UseSerialGC',
         '-XX:TieredStopAtLevel=1',
+        '-Djava.net.useSystemProxies=true',
         '-jar',
         jarPath,
         '--spring.config.location=classpath:/',
-        `--app.data-dir=${dataDirectory.replaceAll('\\', '/')}`,
+        ...Object.entries({
+          'data-dir': dataDirectory,
+          'claude-home': claude.home,
+          'claude-json': claude.userConfig,
+          'managed-dir': claude.managed,
+          'git-path': gitPath ?? '',
+        }).map(([name, path]) => `--app.${name}=${path.replaceAll('\\', '/')}`),
+        ...(githubUrl ? [`--app.github-api=${githubUrl}`, `--app.github-raw=${githubUrl}`] : []),
       ],
       {
         cwd: workingDirectory,

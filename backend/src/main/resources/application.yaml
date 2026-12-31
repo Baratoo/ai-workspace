@@ -1,3 +1,6 @@
+# Informados pela camada desktop, sem valor padrão, para que um teste nunca leia a pasta real:
+# app.data-dir, app.claude-home, app.claude-json, app.managed-dir e
+# app.git-path (vazio se o Git não estiver instalado).
 spring:
   application:
     name: ai-workspace

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { answerPicker, desktopDirectory, test } from './app';
@@ -17,7 +18,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
 
     await page.emulateMedia({ colorScheme });
-    await expect(page.getByText('Nenhuma pasta autorizada')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Nenhum projeto ainda')).toBeVisible({ timeout: 30_000 });
     expect(await audit()).toEqual([]);
     await capture('vazio');
 
@@ -25,12 +26,82 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const name of ['.claude', 'backend', 'docs']) {
       mkdirSync(join(project, name), { recursive: true });
     }
-    writeFileSync(join(project, 'CLAUDE.md'), 'x'.repeat(4200));
+    writeFileSync(join(project, 'CLAUDE.md'), '# ERP\n\n- Rode os testes.\n'.repeat(2));
     writeFileSync(join(project, 'README.md'), 'x'.repeat(900));
-    await answerPicker(app, project);
-    await page.getByRole('button', { name: 'Autorizar' }).click();
+    writeFileSync(join(project, 'ERP.dproj'), '');
+    writeFileSync(
+      join(project, '.claude/settings.json'),
+      JSON.stringify({
+        model: 'sonnet',
+        env: { API_TOKEN: 'segredo-visual' },
+        permissions: { allow: ['Bash(pnpm test)', 'Bash(pnpm lint)', 'Read', 'Edit'] },
+        hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node aviso.mjs' }] }] },
+      }),
+    );
+    const personal = join(temp, 'perfil/claude');
+    mkdirSync(join(personal, 'skills/deploy'), { recursive: true });
+    writeFileSync(join(personal, 'settings.json'), '{"model":"opus"}');
+    writeFileSync(
+      join(personal, 'skills/deploy/SKILL.md'),
+      '---\ndescription: Publica o sistema\nallowed-tools: Bash(git push *)\n---\n# Publicar\n',
+    );
+    mkdirSync(join(temp, 'portal'));
+    spawnSync('git', ['init', '-b', 'main', join(temp, 'portal')]);
+    writeFileSync(join(temp, 'portal/novo.txt'), 'x');
+    await answerPicker(app, temp);
+    await page.getByRole('button', { name: 'Adicionar' }).click();
+    await page.getByRole('button', { name: /vários projetos/ }).click();
+    await expect(page.getByRole('checkbox', { name: /portal/ })).toBeChecked();
+    expect(await audit()).toEqual([]);
+    await capture('descoberta');
+    await page.getByRole('button', { name: 'Adicionar 2 projetos' }).click();
+    await expect(page.getByRole('heading', { name: 'erp-integracoes' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'PowerShell' })).toBeVisible();
+    await expect(page.getByText('main, 1 pendência')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('projeto');
+
+    await page.getByRole('tab', { name: 'Configurações' }).click();
+    await expect(page.getByText(/pode ser diferente/)).toBeVisible();
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
+    });
+    await page.getByRole('button', { name: 'Incluir…' }).click();
+    await expect(page.getByText('Substituído por: projeto')).toBeVisible();
+    await expect(page.getByText('segredo-visual')).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    expect(await audit()).toEqual([]);
+    await capture('configuracoes');
+
+    await page.getByRole('tab', { name: 'Instruções' }).click();
+    const editor = page.getByRole('textbox', { name: 'Conteúdo de CLAUDE.md' });
+    await editor.fill('# ERP\n\n- Testes antes de concluir.\n');
+    expect(await audit()).toEqual([]);
+    await capture('instrucoes');
+    await page.getByRole('button', { name: 'Revisar alterações' }).click();
+    await expect(page.getByText('- Testes antes de concluir.')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('revisao');
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await page.getByRole('button', { name: 'Descartar' }).click();
+
+    await page.getByRole('tab', { name: 'Skills' }).click();
+    await expect(page.getByRole('button', { name: /deploy/ })).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('skills');
+    await page.getByRole('button', { name: /deploy/ }).click();
+    await expect(page.getByText('Ferramentas liberadas sem pedir confirmação')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('skill');
+
+    await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();
     await page.mouse.move(0, 0);
+    expect(await audit()).toEqual([]);
+    await capture('arquivos');
+
+    await page.getByRole('button', { name: 'Pastas' }).click();
+    await expect(page.getByText('Projetos desta pasta')).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('pastas');
 

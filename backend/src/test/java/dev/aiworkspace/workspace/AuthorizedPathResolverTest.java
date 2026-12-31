@@ -3,6 +3,8 @@ package dev.aiworkspace.workspace;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.aiworkspace.TestFiles;
+import dev.aiworkspace.shared.ApiException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,7 +56,7 @@ class AuthorizedPathResolverTest {
             })
     void deniesEscapesAndSpecialPaths(String attempt) {
         assertThatThrownBy(() -> resolver.resolveInside(root, attempt))
-                .isInstanceOf(WorkspaceException.class)
+                .isInstanceOf(ApiException.class)
                 .hasMessageContaining("ACCESS_DENIED");
     }
 
@@ -72,13 +74,13 @@ class AuthorizedPathResolverTest {
             })
     void deniesWindowsSpecificEscapes(String attempt) {
         assertThatThrownBy(() -> resolver.resolveInside(root, attempt))
-                .isInstanceOf(WorkspaceException.class);
+                .isInstanceOf(ApiException.class);
     }
 
     @EnabledOnOs(OS.WINDOWS)
     @Test
     void deniesJunctionThatLeavesTheRoot() throws Exception {
-        createJunction(root.resolve("atalho"), outside);
+        TestFiles.createJunction(root.resolve("atalho"), outside);
 
         assertThatThrownBy(() -> resolver.resolveInside(root, "atalho"))
                 .hasMessageContaining("ACCESS_DENIED");
@@ -92,7 +94,7 @@ class AuthorizedPathResolverTest {
         var authorized = resolver.resolveRoot(outside.toString());
         Files.delete(outside.resolve("segredo.txt"));
         Files.delete(outside);
-        createJunction(outside, root);
+        TestFiles.createJunction(outside, root);
 
         assertThatThrownBy(() -> resolver.resolveInside(authorized, ""))
                 .hasMessageContaining("ACCESS_DENIED");
@@ -113,14 +115,5 @@ class AuthorizedPathResolverTest {
                     .as(raw)
                     .hasMessageContaining("INVALID_DIRECTORY");
         }
-    }
-
-    static void createJunction(Path link, Path target) throws Exception {
-        var process =
-                new ProcessBuilder("cmd", "/c", "mklink", "/J", link.toString(), target.toString())
-                        .redirectErrorStream(true)
-                        .start();
-        process.getInputStream().readAllBytes();
-        assertThat(process.waitFor()).isZero();
     }
 }

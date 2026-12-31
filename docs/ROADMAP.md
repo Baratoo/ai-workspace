@@ -4,8 +4,8 @@ Sem datas: cada versão começa quando a anterior estiver em uso.
 
 | Versão | Tema | Conteúdo |
 |---|---|---|
-| 0.0 | Fundação | Concluída localmente, ver [PROGRESS.md](PROGRESS.md) |
-| 0.1 | MVP | Ver [MVP.md](MVP.md) |
+| 0.0 | Fundação | Concluída |
+| 0.1 | MVP | Concluído, ver [MVP.md](MVP.md) |
 | 0.2 | Evolução das Skills | Atualizações com diff e aprovação, reversão, catálogo de fontes, histórico Git e linha do tempo do ambiente de IA |
 | 0.3 | Demais recursos | Subagents, hooks, MCP, permissões e conflitos |
 | 0.4 | Reuso | Templates de ambiente com prévia, comparação entre projetos, exportação de Skills |
@@ -14,7 +14,10 @@ Sem datas: cada versão começa quando a anterior estiver em uso.
 
 ## Backlog técnico
 
-- Reler a listagem quando a janela voltar ao foco.
+- Políticas da organização no registro do Windows, plugins e Skills da conta claude.ai no inventário.
+- Skills e subagents de pastas acima do projeto, até a raiz do repositório.
+- Importar Skills que também são plugins, mostrando hooks e MCP.
+- Usar os certificados do Windows na importação, para redes com inspeção de HTTPS.
 - Escolha manual de tema.
 - Reavaliar TypeScript 7 quando o `typescript-eslint` o suportar.
 - Reavaliar `electron-builder` para eliminar as dependências vulneráveis de build.

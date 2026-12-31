@@ -5,19 +5,40 @@ export type BackendState =
 export interface AuthorizedDirectory {
   id: string;
   path: string;
+  kind: 'PROJECT' | 'COLLECTION';
   createdAt: string;
 }
 
-export type ChooseDirectoryResult =
-  | { status: 'authorized'; directory: AuthorizedDirectory }
-  | { status: 'cancelled' }
-  | { status: 'rejected'; message: string };
+export interface Project {
+  id: string;
+  directoryId: string;
+  name: string;
+  path: string;
+  available: boolean;
+  markers: { claude: boolean; git: boolean; technologies: string[] };
+}
+
+/** Resposta a um pedido que passa por um diálogo nativo. */
+export type Choice<T> =
+  { status: 'done'; value: T } | { status: 'cancelled' } | { status: 'rejected'; message: string };
+
+export const programs = ['explorer', 'terminal', 'vscode', 'intellij'] as const;
+export type Program = (typeof programs)[number];
 
 export interface DesktopBridge {
   getBackendState(): Promise<BackendState>;
   onBackendState(listener: (state: BackendState) => void): () => void;
   restartBackend(): Promise<void>;
-  chooseDirectory(): Promise<ChooseDirectoryResult>;
+  addProject(): Promise<Choice<Project>>;
+  addDirectory(): Promise<Choice<AuthorizedDirectory>>;
+  /** Pede, em diálogo nativo, permissão para ler a configuração pessoal do Claude Code. */
+  allowPersonalConfig(): Promise<Choice<null>>;
+  /** Programas instalados que podem abrir um projeto. */
+  getPrograms(): Promise<Program[]>;
+  /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
+  openProject(projectId: string, program: Program): Promise<string | undefined>;
+  /** Abre no navegador uma página do GitHub; qualquer outro endereço é ignorado. */
+  openGitHub(url: string): Promise<void>;
   openLogs(): Promise<void>;
 }
 
@@ -25,6 +46,11 @@ export const channels = {
   getBackendState: 'backend:get-state',
   backendState: 'backend:state',
   restartBackend: 'backend:restart',
-  chooseDirectory: 'directory:choose',
+  addProject: 'project:add',
+  addDirectory: 'directory:add',
+  allowPersonalConfig: 'personal-config:allow',
+  getPrograms: 'project:programs',
+  openProject: 'project:open',
+  openGitHub: 'github:open',
   openLogs: 'logs:open',
 } as const;

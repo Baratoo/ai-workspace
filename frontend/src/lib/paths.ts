@@ -8,16 +8,3 @@ export function splitPath(path: string): { parent: string; name: string } {
 export function shortenStart(text: string, max: number): string {
   return text.length <= max ? text : `…${text.slice(1 - max)}`;
 }
-
-const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-
-export function formatSize(bytes: number): string {
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${number.format(value)} ${units[unit]}`;
-}

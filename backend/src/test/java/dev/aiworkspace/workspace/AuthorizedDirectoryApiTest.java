@@ -3,13 +3,11 @@ package dev.aiworkspace.workspace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.aiworkspace.BackendTest;
-import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class AuthorizedDirectoryApiTest extends BackendTest {
@@ -19,22 +17,16 @@ class AuthorizedDirectoryApiTest extends BackendTest {
     @TempDir Path temp;
 
     @Test
-    void authorizesListsAndRevokesWithoutTouchingFiles() throws Exception {
-        Files.createDirectory(temp.resolve("src"));
+    void authorizesAndRevokesWithoutTouchingFiles() throws Exception {
         Files.writeString(temp.resolve("a.txt"), "12345");
 
         var created = authorize(temp);
         assertThat(created.statusCode()).isEqualTo(201);
         var id = idOf(created);
-
-        assertThat(send(request(BASE + "/" + id + "/entries")).body())
-                .isEqualTo(
-                        "{\"entries\":[{\"name\":\"src\",\"type\":\"DIRECTORY\",\"size\":null},"
-                                + "{\"name\":\"a.txt\",\"type\":\"FILE\",\"size\":5}],"
-                                + "\"truncated\":false}");
+        assertThat(get(BASE).toString()).contains(id);
 
         assertThat(send(request(BASE + "/" + id).DELETE()).statusCode()).isEqualTo(204);
-        assertThat(send(request(BASE + "/" + id + "/entries")).statusCode()).isEqualTo(404);
+        assertThat(get(BASE).toString()).doesNotContain(id);
         assertThat(temp.resolve("a.txt")).exists();
     }
 
@@ -44,48 +36,15 @@ class AuthorizedDirectoryApiTest extends BackendTest {
     }
 
     @Test
-    void reportsTraversalAsProblemDetail() throws Exception {
-        var id = idOf(authorize(temp));
-
-        var response = send(request(BASE + "/" + id + "/entries?path=..%2F.."));
-
-        assertThat(response.statusCode()).isEqualTo(403);
-        assertThat(response.headers().firstValue("Content-Type"))
-                .hasValue("application/problem+json");
-        assertThat(response.body()).contains("\"code\":\"ACCESS_DENIED\"");
-    }
-
-    @Test
     void rejectsBlankPath() throws Exception {
-        var response =
-                send(
-                        request(BASE)
-                                .header("Content-Type", "application/json")
-                                .POST(BodyPublishers.ofString("{\"path\":\" \"}")));
-        assertThat(response.statusCode()).isEqualTo(400);
-    }
-
-    @EnabledOnOs(OS.WINDOWS)
-    @Test
-    void showsJunctionAsLinkWithoutFollowingIt() throws Exception {
-        var root = Files.createDirectory(temp.resolve("raiz"));
-        AuthorizedPathResolverTest.createJunction(
-                root.resolve("atalho"), Files.createDirectory(temp.resolve("fora")));
-
-        var id = idOf(authorize(root));
-
-        assertThat(send(request(BASE + "/" + id + "/entries")).body())
-                .contains("{\"name\":\"atalho\",\"type\":\"LINK\",\"size\":null}");
+        assertThat(post(BASE, Map.of("path", " ")).statusCode()).isEqualTo(400);
     }
 
     private HttpResponse<String> authorize(Path path) throws Exception {
-        return send(
-                request(BASE)
-                        .header("Content-Type", "application/json")
-                        .POST(BodyPublishers.ofString(json(path))));
+        return post(BASE, Map.of("path", path.toString()));
     }
 
     private static String idOf(HttpResponse<String> response) {
-        return response.body().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        return body(response).get("id").asString();
     }
 }

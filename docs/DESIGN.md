@@ -13,6 +13,9 @@ colors:
   selected: '#f3e9db'
   hover: '#f3f3f1'
   destructive: '#a8281e'
+  added: '#1d6637'
+  added-surface: '#e4f1e7'
+  removed-surface: '#f9e8e6'
   dark-background: '#1b1b1a'
   dark-rail: '#151514'
   dark-foreground: '#e9e8e4'
@@ -24,6 +27,9 @@ colors:
   dark-selected: '#37301f'
   dark-hover: '#252523'
   dark-destructive: '#f0958a'
+  dark-added: '#8ccf9f'
+  dark-added-surface: '#1d3023'
+  dark-removed-surface: '#3a2321'
 typography:
   body:
     fontFamily: 'Hanken Grotesk Variable, Segoe UI, sans-serif'
@@ -67,7 +73,7 @@ Usado no computador de trabalho, ao lado da IDE e do terminal, em consultas ráp
 
 ## Colors
 
-Neutros levemente quentes e um só destaque. Âmbar aparece em ação principal, seleção, pastas e área autorizada; nunca como decoração. Vermelho só para erro. O tema segue o sistema. Contraste mínimo de 4,5:1 para texto, verificado com axe nos dois temas.
+Neutros levemente quentes e um só destaque. Âmbar aparece em ação principal, seleção, pastas e área autorizada; nunca como decoração. Vermelho para erro, ação destrutiva e linha removida; verde só para linha adicionada em uma comparação, sempre com os sinais `+` e `−`. O tema segue o sistema. Contraste mínimo de 4,5:1 para texto, verificado com axe nos dois temas.
 
 ## Typography
 
@@ -75,7 +81,7 @@ Hanken Grotesk em toda a interface. JetBrains Mono só para caminhos, código e 
 
 ## Layout
 
-Navegação de 196 px, lista de 264 px e conteúdo flexível; janela mínima de 820 × 520. Cabeçalhos de 52 px alinhados entre colunas, linhas de 33 px. Divisões por linha de 1 px, nunca por cartões.
+Navegação de 196 px, lista de 264 px e conteúdo flexível; abaixo de 1000 px, 164 e 216. Janela mínima de 820 × 520, em que o nome de um item ocupa a linha inteira e escopo e estado descem. Cabeçalhos de 52 px alinhados entre colunas, linhas de 33 px. Divisões por linha de 1 px, nunca por cartões.
 
 ## Elevation & Depth
 
@@ -89,6 +95,7 @@ Raio de 4 a 5 px em controles; listas e painéis com cantos retos.
 
 - **Botão:** um principal por área; os demais são secundários, com borda.
 - **Lista:** a linha inteira é clicável e a selecionada recebe fundo e `aria-current`.
+- **Painel que substitui outro:** `FocusedHeading` recebe o foco; ao voltar, o foco retorna ao item de origem.
 - **Vazio:** diz o que é a área e como começar.
 - **Espera:** texto que só aparece após 400 ms. **Erro:** o que houve e o que fazer, no lugar do conteúdo.
 - **Ícones:** Lucide, 16 px, traço 1,75, sempre ligados a tipo ou ação.

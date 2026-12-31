@@ -32,11 +32,10 @@ Um lugar local para ver, editar com segurança e reaproveitar o ambiente do Clau
 
 | Área | Situação |
 |---|---|
-| Autorizar pastas e listar seu conteúdo | Fundação (Fase 0) |
-| Projetos, configurações, CLAUDE.md, Skills, importação do GitHub | MVP, ver [MVP.md](MVP.md) |
+| Projetos, inventário de configurações, CLAUDE.md, Skills, importação do GitHub, estado do Git | Versão 0.1, ver [MVP.md](MVP.md) |
 | Subagents, hooks, MCP, permissões, templates, GitHub, linha do tempo | Ver [ROADMAP.md](ROADMAP.md) |
 
-Projetos podem ser adicionados um a um ou por um diretório que contenha vários, identificados automaticamente (planejado para o MVP).
+Projetos podem ser adicionados um a um ou por um diretório que contenha vários, identificados automaticamente.
 
 ## Constraints
 

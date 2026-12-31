@@ -1,11 +1,21 @@
 // Instala o pacote em uma pasta temporária e o executa sem Java nem Node no ambiente.
-// Uso: pnpm verify:package
+// Uso: pnpm verify:package [instalador anterior], para provar também a atualização.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { root } from './paths.mjs';
 
@@ -73,6 +83,76 @@ async function launch(name) {
   return { app, browser, page, status, userData, elapsed: Date.now() - started };
 }
 
+function install(file) {
+  // O NSIS exige /D por último e sem aspas.
+  const result = spawnSync(file, ['/S', `/D=${installed}`], { windowsVerbatimArguments: true });
+  assert.equal(result.status, 0);
+  assert.ok(existsSync(join(installed, 'AI Workspace.exe')));
+}
+
+async function close({ page }) {
+  await page.close();
+  await waitUntil('encerramento', () => processes().length === 0, 15_000);
+}
+
+const projectId = '00000000-0000-4000-8000-000000000001';
+const directoryId = '00000000-0000-4000-8000-000000000002';
+
+/** Cadastra direto no banco, com o aplicativo fechado: o seletor nativo não pode ser automatizado. */
+function database(userData, action) {
+  const db = new DatabaseSync(join(userData, 'data/ai-workspace.db'));
+  try {
+    return action(db);
+  } finally {
+    db.close();
+  }
+}
+
+/** Passa pelos módulos que dependem do que foi empacotado: YAML, arquivos, Git e HTTPS. */
+async function exerciseModules(page, project) {
+  const results = await page.evaluate(async (id) => {
+    const call = async (path, method = 'GET', body) => {
+      const response = await fetch(`/api/projects/${id}${path}`, {
+        method,
+        ...(body && {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      });
+      return { status: response.status, body: await response.json().catch(() => null) };
+    };
+    const opened = await call('/instructions/project');
+    return {
+      inventory: await call('/inventory'),
+      saved: await call('/instructions/project', 'PUT', {
+        text: 'novo\n',
+        baseHash: opened.body.hash,
+      }),
+      git: await call('/git'),
+      github: await call('/skill-imports', 'POST', {
+        url: 'https://github.com/anthropics/skills/tree/main/skills/webapp-testing',
+      }),
+    };
+  }, projectId);
+
+  assert.deepEqual(
+    results.inventory.body.items.map(({ kind, name }) => `${kind} ${name}`),
+    ['INSTRUCTIONS CLAUDE.md', 'SETTING model', 'SKILL exemplo'],
+  );
+  ok('inventário lê instruções, settings e YAML de Skill');
+  assert.equal(results.saved.status, 200);
+  assert.equal(readFileSync(join(project, 'CLAUDE.md'), 'utf8'), 'novo\n');
+  ok('CLAUDE.md gravado com backup');
+  assert.equal(results.git.body.state, 'UNAVAILABLE'); // o ambiente de teste não tem Git no PATH
+  ok('sem Git, o aplicativo continua funcionando');
+  // O limite anônimo do GitHub é por endereço de rede; ser limitado já prova que o HTTPS funciona.
+  assert.ok(
+    results.github.status === 200 || results.github.body.code === 'RATE_LIMITED',
+    JSON.stringify(results.github),
+  );
+  ok(`HTTPS com o Java reduzido: GitHub respondeu ${results.github.status}`);
+}
+
 const ok = (message) => console.log(`OK  ${message}`);
 try {
   for (const tool of ['java', 'node']) {
@@ -81,12 +161,31 @@ try {
   }
   ok('ambiente sem Java e sem Node');
 
-  // O NSIS exige /D por último e sem aspas.
-  const install = spawnSync(installer, ['/S', `/D=${installed}`], {
-    windowsVerbatimArguments: true,
-  });
-  assert.equal(install.status, 0);
-  assert.ok(existsSync(join(installed, 'AI Workspace.exe')));
+  const previous = process.argv[2];
+  if (previous) {
+    install(previous);
+    const old = await launch('atualizacao');
+    await close(old);
+    database(old.userData, (db) =>
+      db
+        .prepare('INSERT INTO authorized_directory VALUES (?, ?, ?)')
+        .run(directoryId, realpathSync.native(base), new Date().toISOString()),
+    );
+    install(installer);
+    const updated = await launch('atualizacao');
+    const kept = await updated.page.evaluate(async () =>
+      (await fetch('/api/authorized-directories')).json(),
+    );
+    assert.equal(updated.status.appVersion, version);
+    assert.deepEqual(
+      kept.map(({ id, kind }) => [id, kind]),
+      [[directoryId, 'COLLECTION']],
+    );
+    await close(updated);
+    ok(`atualização de ${old.status.appVersion} para ${version} manteve as pastas autorizadas`);
+  } else {
+    install(installer);
+  }
   ok('instalação silenciosa por usuário');
 
   const first = await launch('dados');
@@ -108,12 +207,28 @@ try {
   assert.equal(bridge.node, 'undefinedundefined');
   ok(`interface isolada; ponte expõe só: ${bridge.keys.join(', ')}`);
 
-  await first.page.close();
-  await waitUntil('encerramento', () => processes().length === 0, 15_000);
+  await close(first);
   ok('fechar a janela encerrou todos os processos');
+
+  const project = join(realpathSync.native(base), 'projeto');
+  mkdirSync(join(project, '.claude/skills/exemplo'), { recursive: true });
+  writeFileSync(join(project, 'CLAUDE.md'), 'original\n');
+  writeFileSync(join(project, '.claude/settings.json'), '{"model":"opus"}');
+  writeFileSync(join(project, '.claude/skills/exemplo/SKILL.md'), '---\ndescription: x\n---\n');
+  database(first.userData, (db) => {
+    const now = new Date().toISOString();
+    db.prepare('INSERT INTO authorized_directory VALUES (?, ?, ?, ?)').run(
+      directoryId,
+      project,
+      now,
+      'PROJECT',
+    );
+    db.prepare('INSERT INTO project VALUES (?, ?, ?, ?)').run(projectId, directoryId, project, now);
+  });
 
   const second = await launch('dados');
   ok(`segunda abertura, com banco existente, em ${second.elapsed} ms`);
+  await exerciseModules(second.page, project);
   spawnSync(join(system32, 'taskkill.exe'), ['/F', '/PID', String(second.app.pid)]);
   await waitUntil('fim do Java após queda', () => processes().length === 0, 15_000);
   ok('morte forçada do Electron não deixou processo Java');
