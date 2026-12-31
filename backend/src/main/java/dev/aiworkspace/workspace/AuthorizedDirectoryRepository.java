@@ -10,11 +10,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 class AuthorizedDirectoryRepository {
 
+    private static final String SELECT =
+            "SELECT id, path, kind, created_at FROM authorized_directory ";
+
     private static final RowMapper<AuthorizedDirectory> ROW_MAPPER =
             (rs, rowNum) ->
                     new AuthorizedDirectory(
                             rs.getString("id"),
                             rs.getString("path"),
+                            AuthorizedDirectory.Kind.valueOf(rs.getString("kind")),
                             Instant.parse(rs.getString("created_at")));
 
     private final JdbcClient jdbc;
@@ -24,26 +28,29 @@ class AuthorizedDirectoryRepository {
     }
 
     List<AuthorizedDirectory> findAll() {
-        return jdbc.sql("SELECT id, path, created_at FROM authorized_directory ORDER BY path")
-                .query(ROW_MAPPER)
-                .list();
+        return jdbc.sql(SELECT + "ORDER BY path").query(ROW_MAPPER).list();
     }
 
     Optional<AuthorizedDirectory> findById(String id) {
-        return jdbc.sql("SELECT id, path, created_at FROM authorized_directory WHERE id = ?")
-                .param(id)
-                .query(ROW_MAPPER)
-                .optional();
+        return jdbc.sql(SELECT + "WHERE id = ?").param(id).query(ROW_MAPPER).optional();
     }
 
-    /** Insere a pasta ou devolve o registro já existente para o mesmo caminho. */
+    /** Insere a pasta ou reaproveita a existente; um projeto individual pode virar diretório. */
     AuthorizedDirectory save(AuthorizedDirectory directory) {
         jdbc.sql(
-                        "INSERT INTO authorized_directory (id, path, created_at) VALUES (?, ?, ?)"
-                                + " ON CONFLICT (path) DO NOTHING")
-                .params(directory.id(), directory.path(), directory.createdAt().toString())
+                        """
+                        INSERT INTO authorized_directory (id, path, kind, created_at)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT (path) DO UPDATE SET kind = 'COLLECTION'
+                        WHERE excluded.kind = 'COLLECTION'
+                        """)
+                .params(
+                        directory.id(),
+                        directory.path(),
+                        directory.kind().name(),
+                        directory.createdAt().toString())
                 .update();
-        return jdbc.sql("SELECT id, path, created_at FROM authorized_directory WHERE path = ?")
+        return jdbc.sql(SELECT + "WHERE path = ?")
                 .param(directory.path())
                 .query(ROW_MAPPER)
                 .single();

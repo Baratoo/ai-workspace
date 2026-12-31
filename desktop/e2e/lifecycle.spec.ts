@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import {
+  addProject,
   answerPicker,
   backendPid,
   desktopDirectory,
@@ -15,16 +16,16 @@ import {
 
 const ready = 'Serviço local ativo';
 
-test('autoriza uma pasta, lista o conteúdo e lembra dela ao reabrir', async ({ temp }) => {
+test('adiciona um projeto, lista os arquivos e lembra dele ao reabrir', async ({ temp }) => {
   const project = join(temp, 'meu projeto');
   mkdirSync(join(project, 'src'), { recursive: true });
   writeFileSync(join(project, 'CLAUDE.md'), 'instruções');
   const userData = join(temp, 'perfil');
 
   const first = await launch(userData);
-  await expect(first.page.getByText('Nenhuma pasta autorizada')).toBeVisible({ timeout: 30_000 });
-  await answerPicker(first.app, project);
-  await first.page.getByRole('button', { name: 'Autorizar' }).click();
+  await expect(first.page.getByText('Nenhum projeto ainda')).toBeVisible({ timeout: 30_000 });
+  await addProject(first, project);
+  await first.page.getByRole('tab', { name: 'Arquivos' }).click();
   await expect(first.page.getByText('CLAUDE.md')).toBeVisible();
   await first.page.getByRole('button', { name: 'src' }).click();
   await expect(first.page.getByText('Esta pasta está vazia.')).toBeVisible();
@@ -36,14 +37,17 @@ test('autoriza uma pasta, lista o conteúdo e lembra dela ao reabrir', async ({ 
   expect(existsSync(join(project, 'CLAUDE.md'))).toBe(true);
 
   const second = await launch(userData);
-  await expect(second.page.getByText('CLAUDE.md')).toBeVisible({ timeout: 30_000 });
+  await expect(second.page.getByRole('heading', { name: 'meu projeto' })).toBeVisible({
+    timeout: 30_000,
+  });
   await second.app.close();
 });
 
 test('recusa uma unidade inteira e explica o motivo', async ({ running: { app, page } }) => {
   await expect(page.getByText(ready)).toBeVisible({ timeout: 30_000 });
   await answerPicker(app, process.platform === 'win32' ? 'C:\\' : '/');
-  await page.getByRole('button', { name: 'Autorizar' }).click();
+  await page.getByRole('button', { name: 'Adicionar' }).click();
+  await page.getByRole('button', { name: /^Um projeto/ }).click();
   await expect(page.getByRole('alert')).toContainText('não a unidade inteira');
 });
 

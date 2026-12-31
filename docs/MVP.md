@@ -15,13 +15,14 @@
 5. **Importar Skill do GitHub por URL.** Baixar em um commit fixado, mostrar arquivos, scripts, hooks e permissões, escolher projeto e confirmar. Registrar origem, commit e hash. Remover.
 6. **Git mínimo.** Branch atual e quantidade de alterações pendentes.
 
-### A definir ao planejar o item 1
+### Como os projetos são identificados
 
-- Quais sinais identificam um projeto (por exemplo `.git`, `.claude`, `CLAUDE.md`, `pom.xml`, `package.json`, `.dproj`).
-- Até que profundidade procurar e o que ignorar (`node_modules`, `target`, links).
-- Projetos dentro de projetos, como monorepos.
-- Se os projetos encontrados entram direto ou após confirmação, e como tratar os que surgirem ou sumirem depois.
-- A mesma pasta adicionada das duas formas não pode gerar duplicidade.
+- **Sinais:** arquivos do Claude Code, `.git` ou arquivos de projeto conhecidos (Maven, Gradle, Node, Delphi, .NET, Python, Go, Rust, PHP).
+- **Busca:** até três níveis, sem seguir links nem entrar em dependências e saídas de compilação. Ao achar um projeto, não desce mais: um monorepo conta uma vez.
+- **Entrada:** só depois de confirmar. Pasta que some continua na lista até ser removida.
+- **Duplicidade:** o caminho real é único, seja qual for a forma de adicionar.
+
+Plano detalhado: [plans/mvp-0.1.md](plans/mvp-0.1.md).
 
 ## Critérios de aceite
 

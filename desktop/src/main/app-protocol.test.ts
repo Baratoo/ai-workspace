@@ -55,18 +55,19 @@ describe('arquivos da interface', () => {
 describe('rotas da API', () => {
   it('encaminha somente o que está na lista, sem repassar cabeçalhos da interface', async () => {
     await handle(
-      new Request(`app://bundle/api/authorized-directories/${ID}/entries?path=src`, {
+      new Request(`app://bundle/api/projects/${ID}/entries?path=src`, {
         headers: { Authorization: 'Bearer falso' },
       }),
     );
-    expect(callApi).toHaveBeenCalledExactlyOnceWith(
-      `/api/authorized-directories/${ID}/entries?path=src`,
-      { method: 'GET' },
-    );
+    expect(callApi).toHaveBeenCalledExactlyOnceWith(`/api/projects/${ID}/entries?path=src`, {
+      method: 'GET',
+    });
   });
 
   it.each([
     ['POST', '/api/authorized-directories'],
+    ['POST', '/api/projects/individual'],
+    ['GET', `/api/projects/${ID}/location`],
     ['PUT', '/api/system/status'],
     ['GET', '/api'],
     ['GET', '/api/'],
@@ -75,10 +76,30 @@ describe('rotas da API', () => {
     ['GET', '/api/system%2fstatus'],
     ['GET', '/api//system/status'],
     ['DELETE', '/api/authorized-directories/nao-e-uuid'],
-    ['GET', `/api/authorized-directories/${ID}/entries/../../x`],
+    ['GET', `/api/projects/${ID}/entries/../../x`],
     ['GET', '/api/system/status/..;/x'],
   ])('nega %s %s sem chamar o backend', async (method, path) => {
     expect((await handle(new Request(`app://bundle${path}`, { method }))).status).toBe(403);
+    expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it('repassa só corpo JSON e dentro do limite', async () => {
+    const send = (body: string, type = 'application/json') =>
+      handle(
+        new Request(`app://bundle/api/authorized-directories/${ID}/projects`, {
+          method: 'POST',
+          headers: { 'Content-Type': type },
+          body,
+        }),
+      );
+    expect((await send('{"paths":["a"]}')).status).toBe(200);
+    const [, init] = callApi.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new TextDecoder().decode(init.body as Uint8Array)).toBe('{"paths":["a"]}');
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+
+    callApi.mockClear();
+    expect((await send('x', 'text/plain')).status).toBe(415);
+    expect((await send('x'.repeat(2 * 1024 * 1024 + 1))).status).toBe(413);
     expect(callApi).not.toHaveBeenCalled();
   });
 

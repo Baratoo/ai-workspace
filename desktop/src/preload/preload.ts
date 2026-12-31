@@ -9,7 +9,10 @@ const bridge: DesktopBridge = {
     return () => ipcRenderer.off(channels.backendState, handler);
   },
   restartBackend: () => ipcRenderer.invoke(channels.restartBackend),
-  chooseDirectory: () => ipcRenderer.invoke(channels.chooseDirectory),
+  addProject: () => ipcRenderer.invoke(channels.addProject),
+  addDirectory: () => ipcRenderer.invoke(channels.addDirectory),
+  getPrograms: () => ipcRenderer.invoke(channels.getPrograms),
+  openProject: (projectId, program) => ipcRenderer.invoke(channels.openProject, projectId, program),
   openLogs: () => ipcRenderer.invoke(channels.openLogs),
 };
 

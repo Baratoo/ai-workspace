@@ -1,78 +1,61 @@
 import { ArrowUpRight, File, Folder } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useRef, useState, type Ref } from 'react';
+import { Loaded } from '@/components/ui/feedback';
 import { api, type DirectoryEntry } from '@/lib/api';
-import type { AuthorizedDirectory } from '@/lib/desktop';
+import type { Project } from '@/lib/desktop';
+import { formatSize, splitPath } from '@/lib/paths';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
-import { formatSize, splitPath } from './paths';
 
-interface Props {
-  directory: AuthorizedDirectory;
-  onRevoke: () => void;
-}
-
-export function DirectoryContents({ directory, onRevoke }: Props) {
+export function ProjectFiles({ project }: { project: Project }) {
   const [segments, setSegments] = useState<string[]>([]);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const listing = useLoad(segments.join('/'), () => api.entries(directory.id, segments));
+  const path = useRef<HTMLElement>(null);
+  const [listing] = useLoad(segments.join('/'), () => api.entries(project.id, segments), {
+    refreshOnFocus: true,
+  });
 
   // O item clicado sai da tela; sem isto, quem usa teclado voltaria ao início da janela.
   function navigate(next: string[]) {
     setSegments(next);
-    heading.current?.focus();
+    path.current?.focus();
   }
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-col">
-      <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 border-b px-5">
-        <h2 ref={heading} tabIndex={-1} className="truncate text-lg font-semibold outline-none">
-          {segments.at(-1) ?? splitPath(directory.path).name}
-        </h2>
-        <Button onClick={onRevoke} title="Nenhum arquivo é apagado">
-          Remover acesso
-        </Button>
-      </header>
-      <PathBar path={directory.path} segments={segments} onNavigate={navigate} />
-      {listing.status === 'loading' && (
-        <p role="status" className="delayed-notice px-5 py-4 text-muted-foreground">
-          Lendo a pasta…
-        </p>
-      )}
-      {listing.status === 'error' && (
-        <p role="alert" className="px-5 py-4 text-destructive">
-          {listing.message}
-        </p>
-      )}
-      {listing.status === 'ready' && (
-        <div className="overflow-y-auto py-1.5">
-          {listing.data.entries.length === 0 && (
-            <p className="px-5 py-2 text-muted-foreground">Esta pasta está vazia.</p>
-          )}
-          <ul>
-            {listing.data.entries.map((entry) => (
-              <li key={entry.name}>
-                <Entry entry={entry} onOpen={() => navigate([...segments, entry.name])} />
-              </li>
-            ))}
-          </ul>
-          {listing.data.truncated && (
-            <p className="px-5 py-2 text-muted-foreground">
-              Mostrando os primeiros {listing.data.entries.length} itens.
-            </p>
-          )}
-        </div>
-      )}
-    </main>
+    <>
+      <PathBar ref={path} path={project.path} segments={segments} onNavigate={navigate} />
+      <Loaded load={listing} waiting="Lendo a pasta…">
+        {({ entries, truncated }) => (
+          <div className="overflow-y-auto py-1.5">
+            {entries.length === 0 && (
+              <p className="px-5 py-2 text-muted-foreground">Esta pasta está vazia.</p>
+            )}
+            <ul>
+              {entries.map((entry) => (
+                <li key={entry.name}>
+                  <Entry entry={entry} onOpen={() => navigate([...segments, entry.name])} />
+                </li>
+              ))}
+            </ul>
+            {truncated && (
+              <p className="px-5 py-2 text-muted-foreground">
+                Mostrando os primeiros {entries.length} itens.
+              </p>
+            )}
+          </div>
+        )}
+      </Loaded>
+    </>
   );
 }
 
 /** O caminho real, com destaque a partir de onde o aplicativo tem permissão de leitura. */
 function PathBar({
+  ref,
   path,
   segments,
   onNavigate,
 }: {
+  ref: Ref<HTMLElement>;
   path: string;
   segments: string[];
   onNavigate: (segments: string[]) => void;
@@ -80,6 +63,8 @@ function PathBar({
   const { parent, name } = splitPath(path);
   return (
     <nav
+      ref={ref}
+      tabIndex={-1}
       aria-label="Caminho"
       className="flex h-[38px] shrink-0 items-center overflow-x-auto border-b px-5 font-mono text-xs whitespace-nowrap"
     >

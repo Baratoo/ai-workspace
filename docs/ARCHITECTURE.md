@@ -29,7 +29,7 @@ Se o Electron cair, o sistema fecha o stdin e o backend termina sozinho. Se o ba
 ## Comunicação
 
 - A interface usa URLs relativas (`/api/...`) no protocolo `app://bundle`. O processo principal só repassa método e caminho presentes em `INTERFACE_ROUTES`.
-- `POST /api/authorized-directories` não está na lista: só o processo principal chama, após o seletor nativo.
+- Adicionar pasta ou projeto individual e obter o caminho de um projeto ficam fora da lista: só o processo principal chama, após o seletor nativo ou para abrir outro programa.
 - Erros seguem `application/problem+json`, com `detail` exibível e `code` estável.
 
 ## Dados
@@ -43,7 +43,7 @@ Desinstalar o aplicativo não apaga esses dados.
 
 ## Backend
 
-Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system` e `workspace`. O acesso a disco passa por `AuthorizedPathResolver`.
+Monólito modular, um pacote por domínio, com classes restritas ao pacote. Hoje: `system`, `workspace` (autorização) e `project` (cadastro e busca). O acesso a disco passa por `AuthorizedPathResolver`: a pasta de um projeto é sempre resolvida a partir da pasta autorizada.
 
 ## Distribuição
 

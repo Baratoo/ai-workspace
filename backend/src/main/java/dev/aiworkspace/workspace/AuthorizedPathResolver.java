@@ -1,5 +1,6 @@
 package dev.aiworkspace.workspace;
 
+import dev.aiworkspace.shared.ApiException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -15,62 +16,62 @@ import org.springframework.stereotype.Component;
  * entre a verificação e o uso, explorável só por quem já altera arquivos como o próprio usuário.
  */
 @Component
-class AuthorizedPathResolver {
+public class AuthorizedPathResolver {
 
     /** Nomes que o Windows trata como dispositivo, mesmo com extensão (NUL.txt). */
     private static final Pattern DEVICE_NAME =
             Pattern.compile("(?i)(CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|(COM|LPT)[0-9¹²³])(\\..*)?");
 
     /** Valida uma pasta escolhida pelo usuário e devolve seu caminho real. */
-    Path resolveRoot(String rawPath) {
+    public Path resolveRoot(String rawPath) {
         try {
             if (rawPath.startsWith("\\\\") || rawPath.startsWith("//")) {
-                throw WorkspaceException.invalidDirectory("Pastas de rede não são aceitas.");
+                throw ApiException.invalidDirectory("Pastas de rede não são aceitas.");
             }
             var path = Path.of(rawPath);
             if (!path.isAbsolute() || !Files.isDirectory(path)) {
-                throw WorkspaceException.invalidDirectory("Escolha uma pasta existente.");
+                throw ApiException.invalidDirectory("Escolha uma pasta existente.");
             }
             var real = path.toRealPath();
             if (real.getNameCount() == 0) {
-                throw WorkspaceException.invalidDirectory(
+                throw ApiException.invalidDirectory(
                         "Escolha uma pasta específica, não a unidade inteira.");
             }
             if (real.toString().startsWith("\\\\")) {
-                throw WorkspaceException.invalidDirectory("Pastas de rede não são aceitas.");
+                throw ApiException.invalidDirectory("Pastas de rede não são aceitas.");
             }
             return real;
         } catch (InvalidPathException | IOException e) {
-            throw WorkspaceException.invalidDirectory("Não foi possível acessar a pasta.");
+            throw ApiException.invalidDirectory("Não foi possível acessar a pasta.");
         }
     }
 
     /** Resolve um caminho relativo garantindo que o destino real continue dentro da raiz. */
-    Path resolveInside(Path root, String relativePath) {
+    public Path resolveInside(Path root, String relativePath) {
         try {
             // ':' abrange unidades (C:) e fluxos alternativos do NTFS (arquivo:fluxo).
             if (relativePath.indexOf(':') >= 0) {
-                throw WorkspaceException.accessDenied();
+                throw ApiException.accessDenied();
             }
             var relative = Path.of(relativePath);
             if (relative.isAbsolute()
                     || relative.getRoot() != null
                     || hasForbiddenSegment(relative)) {
-                throw WorkspaceException.accessDenied();
+                throw ApiException.accessDenied();
             }
             var realRoot = root.toRealPath();
             if (!realRoot.equals(root)) { // a raiz foi trocada por um link depois da autorização
-                throw WorkspaceException.accessDenied();
+                throw ApiException.accessDenied();
             }
             var target = realRoot.resolve(relative).toRealPath();
             if (!target.startsWith(realRoot)) {
-                throw WorkspaceException.accessDenied();
+                throw ApiException.accessDenied();
             }
             return target;
         } catch (NoSuchFileException e) {
-            throw WorkspaceException.notFound();
+            throw ApiException.notFound();
         } catch (InvalidPathException | IOException e) {
-            throw WorkspaceException.accessDenied();
+            throw ApiException.accessDenied();
         }
     }
 

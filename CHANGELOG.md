@@ -4,7 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
-### Adicionado
+### Adicionado no MVP 0.1
+
+- Projetos individuais ou encontrados automaticamente em um diretório, com tecnologias identificadas.
+- Abrir o projeto no Explorador, PowerShell, VS Code ou IntelliJ.
+
+### Fundação
 
 - Janela desktop que inicia, acompanha e encerra o serviço local.
 - Autorização de pastas pelo seletor do Windows, navegação pelo conteúdo e remoção do acesso.

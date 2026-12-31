@@ -7,7 +7,7 @@
 | Node.js | 24 | `.nvmrc` |
 | pnpm | 12.31.0 | `packageManager` |
 | JDK | Temurin 25.0.5.1 | `pnpm run setup:jdk`, em `.tools/`, com SHA-256 conferido |
-| Maven | 3.9.16 | Pelo Wrapper; não instale |
+| Maven | 3.10.3 | Pelo Wrapper; não instale |
 
 Na IDE, aponte o SDK do projeto para `.tools/jdk-25`. Não altere `JAVA_HOME`.
 

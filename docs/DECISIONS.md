@@ -1,6 +1,6 @@
 # Decisões
 
-Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; a 16 foi definida pelo autor para o MVP e ainda não está implementada.
+Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 
 | # | Decisão | Motivo | Alternativa descartada |
 |---|---|---|---|
@@ -20,3 +20,6 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; a 16 foi definida pelo aut
 | 14 | Sem hooks, subagents ou MCP no projeto | Nenhum uso concreto ainda | Criar por antecipação |
 | 15 | Sem roteador, React Query ou Radix | Duas telas e três consultas não justificam | Adicionar quando houver necessidade |
 | 16 | Adicionar projeto individual ou diretório com vários projetos, identificados automaticamente | Atende quem tem um projeto isolado e quem agrupa todos em uma pasta | Pasta autorizada ser sempre um único projeto |
+| 17 | Projeto individual também cria uma pasta autorizada, que some com ele | Uma única regra de acesso para tudo | Duas formas de autorização |
+| 18 | Projetos encontrados entram após confirmação | O usuário descarta o que não interessa | Entrada automática |
+| 19 | Terminal aberto por `cmd /c start` com argumentos fixos e a pasta como diretório de trabalho | O Node não cria janela de console no Windows; assim o nome da pasta nunca é interpretado | Montar o comando com o caminho |

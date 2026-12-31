@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 
 export function DiagnosticsView() {
-  const status = useLoad('status', api.systemStatus);
+  const [status] = useLoad('status', api.systemStatus);
 
   return (
     <main className="overflow-y-auto">

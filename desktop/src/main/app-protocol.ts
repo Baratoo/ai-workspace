@@ -4,18 +4,29 @@ import { extname, join, relative } from 'node:path';
 
 export const APP_ORIGIN = 'app://bundle';
 
-const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+export const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 
 /**
  * Rotas que a interface pode chamar. O que não está aqui é negado. Autorizar um diretório fica de
  * fora de propósito: só o processo principal faz isso, depois do seletor nativo.
  */
-const INTERFACE_ROUTES: readonly { method: string; path: RegExp }[] = [
+const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[] = [
   { method: 'GET', path: /^\/api\/system\/status$/ },
   { method: 'GET', path: /^\/api\/authorized-directories$/ },
   { method: 'DELETE', path: new RegExp(`^/api/authorized-directories/${UUID}$`) },
-  { method: 'GET', path: new RegExp(`^/api/authorized-directories/${UUID}/entries$`) },
+  { method: 'GET', path: new RegExp(`^/api/authorized-directories/${UUID}/candidates$`) },
+  {
+    method: 'POST',
+    path: new RegExp(`^/api/authorized-directories/${UUID}/projects$`),
+    body: true,
+  },
+  { method: 'GET', path: /^\/api\/projects$/ },
+  { method: 'DELETE', path: new RegExp(`^/api/projects/${UUID}$`) },
+  { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/entries$`) },
 ];
+
+/** Folga sobre o maior CLAUDE.md editável (512 KB) depois de codificado em JSON. */
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -67,17 +78,43 @@ async function route(request: Request, callApi: Fetcher, assets: AssetSource): P
   if (origin !== null && origin !== APP_ORIGIN) return deny(403);
 
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-    const allowed = INTERFACE_ROUTES.some(
+    const allowed = INTERFACE_ROUTES.find(
       ({ method, path }) => method === request.method && path.test(url.pathname),
     );
     if (!allowed) return deny(403);
+    const init: RequestInit = { method: request.method };
+    if (allowed.body) {
+      if (request.headers.get('Content-Type') !== 'application/json') return deny(415);
+      const body = await readBody(request);
+      if (!body) return deny(413);
+      init.body = body;
+      init.headers = { 'Content-Type': 'application/json' };
+    }
     try {
-      return await callApi(url.pathname + url.search, { method: request.method });
+      return await callApi(url.pathname + url.search, init);
     } catch {
       return deny(502);
     }
   }
   return request.method === 'GET' ? assets(url) : deny(405);
+}
+
+/** Lê o corpo contando os bytes reais; o tamanho declarado não é confiável. */
+async function readBody(request: Request): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY_BYTES) return undefined;
+    chunks.push(chunk);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
 }
 
 /**

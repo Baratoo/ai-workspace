@@ -13,8 +13,11 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Interface comprometida lê arquivos do pacote ou do disco | `app://` serve por índice de arquivos fixo; texto da URL nunca vira caminho | `app-protocol.test.ts`, `security.spec.ts` |
 | Interface comprometida chama rotas indevidas | Lista de rotas permitidas; o resto é negado | `app-protocol.test.ts`, `security.spec.ts` |
 | Interface autoriza uma pasta sozinha | Só o processo principal, após o seletor nativo | `security.spec.ts` |
+| Nome de pasta vira comando ao abrir no terminal | Caminho só como diretório de trabalho; programas por caminho absoluto; a interface envia ID e nome do programa | `programs.spec.ts` |
+| Corpo de requisição abusivo | Só JSON, só nas rotas que precisam, até 2 MB | `app-protocol.test.ts` |
+| Projeto trocado por link depois do cadastro | Caminho real conferido a cada uso | `ProjectApiTest` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
-| Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `AuthorizedDirectoryApiTest` |
+| Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
 | Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
 | Escalada pelo Electron | `contextIsolation`, `sandbox`, sem Node na página, navegação, janelas e permissões negadas, IPC com origem validada, fuses | `security.spec.ts`; os fuses são aplicados no empacotamento |
 | Variáveis de ambiente alteram o backend | Só seis variáveis são herdadas; configuração lida apenas do JAR | Revisão de código |

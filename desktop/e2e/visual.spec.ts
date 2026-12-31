@@ -17,7 +17,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
 
     await page.emulateMedia({ colorScheme });
-    await expect(page.getByText('Nenhuma pasta autorizada')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Nenhum projeto ainda')).toBeVisible({ timeout: 30_000 });
     expect(await audit()).toEqual([]);
     await capture('vazio');
 
@@ -27,10 +27,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
     writeFileSync(join(project, 'CLAUDE.md'), 'x'.repeat(4200));
     writeFileSync(join(project, 'README.md'), 'x'.repeat(900));
-    await answerPicker(app, project);
-    await page.getByRole('button', { name: 'Autorizar' }).click();
+    writeFileSync(join(project, 'ERP.dproj'), '');
+    mkdirSync(join(temp, 'portal/.git'), { recursive: true });
+    await answerPicker(app, temp);
+    await page.getByRole('button', { name: 'Adicionar' }).click();
+    await page.getByRole('button', { name: /vários projetos/ }).click();
+    await expect(page.getByRole('checkbox', { name: /portal/ })).toBeChecked();
+    expect(await audit()).toEqual([]);
+    await capture('descoberta');
+    await page.getByRole('button', { name: 'Adicionar 2 projetos' }).click();
+    await expect(page.getByRole('heading', { name: 'erp-integracoes' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'PowerShell' })).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('projeto');
+
+    await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();
     await page.mouse.move(0, 0);
+    expect(await audit()).toEqual([]);
+    await capture('arquivos');
+
+    await page.getByRole('button', { name: 'Pastas' }).click();
+    await expect(page.getByText('Projetos desta pasta')).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('pastas');
 
