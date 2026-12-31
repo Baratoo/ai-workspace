@@ -1,4 +1,12 @@
-import type { AuthorizedDirectory, Project } from './desktop';
+import type {
+  AuthorizedDirectory,
+  OpenedImport,
+  Project,
+  RepositoryInfo,
+  ResourceKind,
+  ResourceRef,
+  Scope,
+} from './desktop';
 
 export interface SystemStatus {
   appVersion: string;
@@ -35,8 +43,6 @@ export interface Candidate {
   markers: Project['markers'];
   added: boolean;
 }
-
-export type Scope = 'MANAGED' | 'LOCAL' | 'PROJECT' | 'USER';
 
 export interface InventoryItem {
   kind: 'INSTRUCTIONS' | 'RULE' | 'SETTING' | 'HOOK' | 'SKILL' | 'COMMAND' | 'AGENT' | 'MCP';
@@ -75,42 +81,106 @@ export interface Backup {
   createdAt: string;
 }
 
-export interface SkillEntry {
-  path: string;
-  size: number | null;
-  readable: boolean;
+/** Uma prévia só vale para o que mostrou: `fingerprint` volta na confirmação. */
+export interface ChangePreview {
+  id: string;
+  title: string;
+  warnings: string[];
+  /** Amplia permissões; pede uma confirmação própria. */
+  widens: boolean;
+  fingerprint: string;
+  files: {
+    path: string;
+    action: 'CREATE' | 'UPDATE' | 'DELETE';
+    before: string | null;
+    after: string | null;
+    readable: boolean;
+  }[];
 }
 
-export interface SkillFinding {
+export interface Operation {
+  id: string;
+  projectId: string | null;
+  type: string;
+  title: string;
+  createdAt: string;
+  undoneAt: string | null;
+}
+
+export interface Finding {
   level: 'BLOCKING' | 'ATTENTION' | 'INFO';
   code: string;
   title: string;
   items: string[];
 }
 
-export interface SkillDetails {
-  files: SkillEntry[];
-  truncated: boolean;
-  findings: SkillFinding[];
-  /** Só em Skills instaladas pelo aplicativo. */
-  origin?: { url: string; commit: string; installedAt: string; modified: boolean } | null;
+export interface FileEntry {
+  path: string;
+  size: number | null;
+  readable: boolean;
 }
 
-export interface SkillSource {
-  id: string;
-  repository: string;
-  commit: string;
-  /** `path` é a pasta no repositório; vazio é a raiz. */
-  skills: { path: string; name: string }[];
+/** Texto e versão do arquivo, ou o motivo de não poder ser mostrado ou editado. */
+export interface FileContent {
+  text: string | null;
+  hash: string | null;
+  problem: string | null;
 }
 
-export interface SkillPreview extends SkillDetails {
+/** Valores iguais em `fingerprint` são cópias idênticas. */
+export interface ResourceItem extends ResourceRef {
+  projectName: string | null;
   name: string;
   description: string | null;
-  /** Prova do que foi mostrado; o backend recusa instalar outra coisa. */
   fingerprint: string;
-  alreadyExists: boolean;
-  personalWins: boolean;
+  labels: string[];
+  imported: boolean;
+}
+
+export interface ResourceDetails {
+  name: string;
+  description: string | null;
+  files: FileEntry[];
+  /** Falso se há links, arquivos grandes ou em excesso; o aplicativo não altera a pasta. */
+  complete: boolean;
+  findings: Finding[];
+  origin: { url: string; commit: string; installedAt: string; modified: boolean } | null;
+}
+
+export interface ResourceVersion {
+  operationId: string;
+  title: string;
+  createdAt: string;
+}
+
+export interface SkillUpdate {
+  state: 'UP_TO_DATE' | 'AVAILABLE' | 'REMOVED_UPSTREAM';
+  installedCommit: string;
+  remoteCommit: string;
+  remoteChanges: string[];
+  localChanges: string[];
+}
+
+export type HeaderValue = string | number | boolean | string[] | null;
+
+export interface HeaderEdit {
+  text: string;
+  fields: Record<string, unknown>;
+  valid: boolean;
+}
+
+export interface PreparedImport {
+  name: string;
+  description: string | null;
+  files: FileEntry[];
+  findings: Finding[];
+  exists: boolean;
+  blocked: boolean;
+  warnings: string[];
+  reason: string | null;
+  /** Prévia a confirmar; nula quando não pode ser instalado. */
+  changeId: string | null;
+  fingerprint: string | null;
 }
 
 export interface RemovedSkill {
@@ -119,10 +189,10 @@ export interface RemovedSkill {
   removedAt: string;
 }
 
-/** Texto do arquivo, ou o motivo de não poder ser mostrado. */
-export interface FileContent {
-  text: string | null;
-  problem: string | null;
+/** Onde um recurso será gravado. */
+export interface Target {
+  scope: Scope;
+  projectId: string | null;
 }
 
 /** Erro da API com o código estável que a interface pode tratar. */
@@ -164,10 +234,18 @@ const PROJECTS = '/api/projects';
 const instructions = (projectId: string, key = '') =>
   `${PROJECTS}/${projectId}/instructions${key && `/${key}`}`;
 
-const skills = (projectId: string) => `${PROJECTS}/${projectId}/skills`;
-const imports = (projectId: string) => `${PROJECTS}/${projectId}/skill-imports`;
-const skillQuery = ({ kind, scope, name }: InventoryItem) =>
-  new URLSearchParams({ kind, scope, name }).toString();
+const RESOURCES = '/api/resources';
+const refQuery = ({ kind, scope, projectId, path }: ResourceRef) =>
+  new URLSearchParams({ kind, scope, path, ...(projectId !== null && { projectId }) }).toString();
+/** Só o endereço: itens de lista carregam mais campos. */
+const refOf = ({ kind, scope, projectId, path }: ResourceRef): ResourceRef => ({
+  kind,
+  scope,
+  projectId,
+  path,
+});
+const plan = (action: string, body: object) =>
+  send<ChangePreview>('POST', `${RESOURCES}/${action}`, body);
 
 export const api = {
   systemStatus: () => get<SystemStatus>('/api/system/status'),
@@ -194,29 +272,60 @@ export const api = {
     send<InstructionsDocument>('POST', `${instructions(projectId, key)}/backups/${id}/restore`, {
       baseHash,
     }),
-  skills: (projectId: string) => get<Inventory>(skills(projectId)),
-  skillDetails: (projectId: string, item: InventoryItem) =>
-    get<SkillDetails>(`${skills(projectId)}/details?${skillQuery(item)}`),
-  skillFile: (projectId: string, item: InventoryItem, path: string) =>
-    get<FileContent>(
-      `${skills(projectId)}/file?${skillQuery(item)}&path=${encodeURIComponent(path)}`,
-    ),
-  removeSkill: (projectId: string, name: string) =>
-    remove(`${skills(projectId)}/imported/${encodeURIComponent(name)}`),
-  removedSkills: (projectId: string) => get<RemovedSkill[]>(`${skills(projectId)}/removed`),
-  restoreSkill: async (projectId: string, id: string) => {
-    await request(`${skills(projectId)}/removed/${id}`, 'POST');
+  applyChange: ({ id, fingerprint }: { id: string; fingerprint: string }) =>
+    send<{ operationId: string }>('POST', `/api/changes/${id}/apply`, { fingerprint }),
+  operations: (projectId?: string) =>
+    get<Operation[]>(`/api/operations${projectId ? `?projectId=${projectId}` : ''}`),
+  planUndo: async (operationId: string) =>
+    (await request(`/api/operations/${operationId}/undo`, 'POST')).json() as Promise<ChangePreview>,
+
+  resources: (kind: ResourceKind) => get<ResourceItem[]>(`${RESOURCES}?kind=${kind}`),
+  resourceDetails: (ref: ResourceRef) =>
+    get<ResourceDetails>(`${RESOURCES}/details?${refQuery(ref)}`),
+  resourceFile: (ref: ResourceRef, file: string) =>
+    get<FileContent>(`${RESOURCES}/file?${refQuery(ref)}&file=${encodeURIComponent(file)}`),
+  resourceVersions: (ref: ResourceRef) =>
+    get<ResourceVersion[]>(`${RESOURCES}/versions?${refQuery(ref)}`),
+  planCreate: (ref: ResourceRef, text: string) => plan('create', { ref: refOf(ref), text }),
+  planSave: (ref: ResourceRef, file: string, text: string, baseHash: string | null) =>
+    plan('save', { ref: refOf(ref), file, text, baseHash }),
+  planDeleteFile: (ref: ResourceRef, file: string, baseHash: string) =>
+    plan('delete-file', { ref: refOf(ref), file, baseHash }),
+  planCopy: (ref: ResourceRef, target: Target, replace: boolean) =>
+    plan('copy', { ref: refOf(ref), ...target, replace }),
+  planRemove: (ref: ResourceRef) => plan('remove', { ref: refOf(ref) }),
+  planRestore: (ref: ResourceRef, operationId: string) =>
+    plan('restore', { ref: refOf(ref), operationId }),
+  planUpdate: (ref: ResourceRef) => plan('update', { ref: refOf(ref) }),
+  checkUpdate: (ref: ResourceRef) =>
+    send<SkillUpdate>('POST', `${RESOURCES}/update-check`, { ref: refOf(ref) }),
+  editHeader: (text: string, changes: Record<string, HeaderValue>) =>
+    send<HeaderEdit>('POST', `${RESOURCES}/header`, { text, changes }),
+  setLabels: async (kind: ResourceKind, name: string, labels: string[]) => {
+    await request(`${RESOURCES}/labels`, 'PUT', { kind, name, labels });
   },
-  openSkillSource: (projectId: string, url: string) =>
-    send<SkillSource>('POST', imports(projectId), { url }),
-  prepareSkill: (projectId: string, id: string, path: string) =>
-    send<SkillPreview>('POST', `${imports(projectId)}/${id}/prepare`, { path }),
-  importedFile: (projectId: string, id: string, path: string) =>
-    get<FileContent>(`${imports(projectId)}/${id}/file?path=${encodeURIComponent(path)}`),
-  installSkill: (projectId: string, id: string, fingerprint: string) =>
-    send<{ name: string }>('POST', `${imports(projectId)}/${id}/install`, { fingerprint }),
-  personalConfig: () => get<{ allowed: boolean; path: string }>('/api/personal-config'),
-  revokePersonalConfig: () => remove('/api/personal-config'),
+
+  openImport: (kind: ResourceKind, url: string) =>
+    send<OpenedImport>('POST', '/api/imports', { kind, url }),
+  prepareImport: (id: string, path: string, target: Target, replace: boolean) =>
+    send<PreparedImport>('POST', `/api/imports/${id}/prepare`, { path, ...target, replace }),
+  importedFile: (id: string, path: string) =>
+    get<FileContent>(`/api/imports/${id}/file?path=${encodeURIComponent(path)}`),
+  skillSources: () => get<string[]>('/api/skill-sources'),
+  addSkillSource: async (url: string) => {
+    await request('/api/skill-sources', 'POST', { url });
+  },
+  removeSkillSource: (repository: string) => remove(`/api/skill-sources/${repository}`),
+  searchSkillSources: (query: string) =>
+    get<RepositoryInfo[]>(`/api/skill-sources/search?query=${encodeURIComponent(query)}`),
+  removedSkills: (projectId: string) =>
+    get<RemovedSkill[]>(`${PROJECTS}/${projectId}/skills/removed`),
+  restoreSkill: async (projectId: string, id: string) => {
+    await request(`${PROJECTS}/${projectId}/skills/removed/${id}`, 'POST');
+  },
+  personalConfig: () =>
+    get<{ allowed: boolean; writable: boolean; path: string }>('/api/personal-config'),
+  revokePersonalConfig: (write = false) => remove(`/api/personal-config${write ? '/write' : ''}`),
   entries: (id: string, segments: string[]) =>
     get<Listing>(`${PROJECTS}/${id}/entries?path=${encodeURIComponent(segments.join('/'))}`),
 };

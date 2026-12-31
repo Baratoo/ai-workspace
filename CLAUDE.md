@@ -30,7 +30,7 @@ Maven sempre por `node scripts/mvnw.mjs`, que usa o JDK de `.tools/`.
 
 ## Onde está cada coisa
 
-- `backend/src/main/java/dev/aiworkspace/`: um pacote por domínio (`system`, `workspace`, `project`, `claude`, `instructions`, `skill`, `git`) e `shared`.
+- `backend/src/main/java/dev/aiworkspace/`: um pacote por domínio (`system`, `workspace`, `project`, `claude`, `instructions`, `change`, `resource`, `git`) e `shared`.
 - `frontend/src/`: `app`, `features/<domínio>`, `components/ui`, `lib`.
 - `desktop/src/`: `main` (processo principal), `preload`, `shared/bridge.ts` (contrato com a interface).
 

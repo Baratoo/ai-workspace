@@ -50,6 +50,10 @@ public class ProjectService {
         return root(get(id));
     }
 
+    public List<Project> all() {
+        return repository.findAll();
+    }
+
     /** Pastas dos projetos cadastrados que existem agora. */
     public Set<Path> roots() {
         return repository.findAll().stream()

@@ -14,8 +14,10 @@ import {
   programs,
   type AuthorizedDirectory,
   type Choice,
+  type OpenedImport,
   type Program,
   type Project,
+  type ResourceRef,
 } from '../shared/bridge';
 import { APP_ORIGIN, bundledAssets, createAppProtocolHandler, UUID } from './app-protocol';
 import { Backend } from './backend';
@@ -153,6 +155,8 @@ async function run(): Promise<void> {
   handle(channels.allowPersonalConfig, (write) =>
     allowPersonalConfig(mainWindow()!, backend, claude.home, write === true),
   );
+  handle(channels.openLocalImport, (kind) => openLocalImport(mainWindow()!, backend, kind));
+  handle(channels.exportResource, (resource) => exportResource(mainWindow()!, backend, resource));
   handle(channels.getTheme, () => preferences.theme);
   handle(channels.setTheme, (theme) => {
     nativeTheme.themeSource = preferences.setTheme(theme);
@@ -212,13 +216,7 @@ async function chooseFolder<T>(
     properties: ['openDirectory'],
   });
   if (canceled || !filePaths[0]) return { status: 'cancelled' };
-  const response = await backend.fetch(route, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: filePaths[0] }),
-  });
-  if (response.ok) return { status: 'done', value: (await response.json()) as T };
-  return { status: 'rejected', message: await problem(response) };
+  return post<T>(backend, route, { path: filePaths[0] });
 }
 
 /** A pasta pessoal não passa pelo seletor, então o consentimento também precisa ser nativo. */
@@ -251,6 +249,60 @@ async function allowPersonalConfig(
   return answer.ok
     ? { status: 'done', value: null }
     : { status: 'rejected', message: await problem(answer) };
+}
+
+async function openLocalImport(
+  window: BrowserWindow,
+  backend: Backend,
+  kind: unknown,
+): Promise<Choice<OpenedImport>> {
+  const folder = kind === 'SKILL';
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    title: folder ? 'Escolher a pasta da Skill' : 'Escolher o arquivo',
+    buttonLabel: 'Inspecionar',
+    properties: [folder ? 'openDirectory' : 'openFile'],
+    ...(!folder && { filters: [{ name: 'Markdown', extensions: ['md'] }] }),
+  });
+  if (canceled || !filePaths[0]) return { status: 'cancelled' };
+  return post<OpenedImport>(backend, '/api/imports/local', { kind, path: filePaths[0] });
+}
+
+async function exportResource(
+  window: BrowserWindow,
+  backend: Backend,
+  resource: unknown,
+): Promise<Choice<null>> {
+  // Só para sugerir o nome; quem valida o endereço é o backend.
+  const { kind, path } = (resource ?? {}) as Partial<ResourceRef>;
+  const name = String(path ?? 'recurso')
+    .split('/')
+    .at(-1)!
+    .replace(/[<>:"|?*\\]/g, '');
+  const { canceled, filePath } = await dialog.showSaveDialog(window, {
+    title: 'Exportar',
+    defaultPath: kind === 'SKILL' ? `${name}.zip` : name,
+    filters: [
+      kind === 'SKILL'
+        ? { name: 'Skill em ZIP', extensions: ['zip'] }
+        : { name: 'Markdown', extensions: ['md'] },
+    ],
+  });
+  if (canceled || !filePath) return { status: 'cancelled' };
+  return post<null>(backend, '/api/resources/export', { ref: resource, destination: filePath });
+}
+
+/** Pedido do processo principal ao backend, com o resultado no formato da interface. */
+async function post<T>(backend: Backend, route: string, body: unknown): Promise<Choice<T>> {
+  const response = await backend.fetch(route, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) return { status: 'rejected', message: await problem(response) };
+  return {
+    status: 'done',
+    value: (response.status === 204 ? null : await response.json()) as T,
+  };
 }
 
 async function openProject(

@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { answerPicker, desktopDirectory, test } from './app';
+import { answerPicker, desktopDirectory, openSection, test } from './app';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`tema ${colorScheme}: sem violações de acessibilidade`, async ({ running, temp }) => {
@@ -61,7 +61,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await audit()).toEqual([]);
     await capture('projeto');
 
-    await page.getByRole('tab', { name: 'Configurações' }).click();
+    await openSection(page, 'Resumo');
     await expect(page.getByText(/pode ser diferente/)).toBeVisible();
     await app.evaluate(({ dialog }) => {
       dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
@@ -73,7 +73,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await audit()).toEqual([]);
     await capture('configuracoes');
 
-    await page.getByRole('tab', { name: 'Instruções' }).click();
+    await openSection(page, 'Instruções');
     const editor = page.getByRole('textbox', { name: 'Conteúdo de CLAUDE.md' });
     await editor.fill('# ERP\n\n- Testes antes de concluir.\n');
     expect(await audit()).toEqual([]);
@@ -82,10 +82,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('- Testes antes de concluir.')).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('revisao');
-    await page.getByRole('button', { name: 'Voltar' }).click();
+    await page.getByRole('button', { name: 'Voltar', exact: true }).click();
     await page.getByRole('button', { name: 'Descartar' }).click();
 
-    await page.getByRole('tab', { name: 'Skills' }).click();
+    await openSection(page, 'Skills');
     await expect(page.getByRole('button', { name: /deploy/ })).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('skills');
@@ -93,6 +93,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Ferramentas liberadas sem pedir confirmação')).toBeVisible();
     expect(await audit()).toEqual([]);
     await capture('skill');
+    await page.getByRole('button', { name: 'Copiar para…' }).click();
+    expect(await audit()).toEqual([]);
+    await page.getByRole('button', { name: 'Cancelar' }).click();
 
     await page.getByRole('tab', { name: 'Arquivos' }).click();
     await expect(page.getByText('CLAUDE.md')).toBeVisible();
@@ -105,9 +108,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await audit()).toEqual([]);
     await capture('pastas');
 
-    await page.getByRole('button', { name: 'Diagnóstico' }).click();
+    await page.getByRole('button', { name: 'Biblioteca' }).click();
+    await expect(page.getByRole('heading', { name: /Pessoal/ })).toBeVisible();
+    await expect(page.getByText('Ferramentas liberadas sem pedir confirmação')).toBeVisible();
+    expect(await audit()).toEqual([]);
+    await capture('biblioteca');
+
+    await page.getByRole('button', { name: 'Ajustes' }).click();
     await expect(page.getByText('SQLite')).toBeVisible();
     expect(await audit()).toEqual([]);
-    await capture('diagnostico');
+    await capture('ajustes');
   });
 }

@@ -25,6 +25,39 @@ export type Choice<T> =
 export const themes = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 
+export type Scope = 'MANAGED' | 'LOCAL' | 'PROJECT' | 'USER';
+export const resourceKinds = ['SKILL', 'AGENT', 'RULE', 'COMMAND'] as const;
+export type ResourceKind = (typeof resourceKinds)[number];
+
+/** Endereço de um recurso. `projectId` é nulo fora do escopo do projeto. */
+export interface ResourceRef {
+  kind: ResourceKind;
+  scope: Scope;
+  projectId: string | null;
+  path: string;
+}
+
+export interface OpenedImport {
+  id: string;
+  kind: ResourceKind;
+  /** Nulo quando veio de uma pasta local. */
+  repository: string | null;
+  commit: string | null;
+  details: RepositoryInfo | null;
+  /** `path` é a pasta no repositório; vazio é a raiz. */
+  candidates: { path: string; name: string }[];
+}
+
+export interface RepositoryInfo {
+  fullName: string;
+  description: string | null;
+  license: string | null;
+  stars: number;
+  pushedAt: string | null;
+  archived: boolean;
+  url: string;
+}
+
 export const programs = ['explorer', 'terminal', 'vscode', 'intellij'] as const;
 export type Program = (typeof programs)[number];
 
@@ -38,6 +71,10 @@ export interface DesktopBridge {
   allowPersonalConfig(write: boolean): Promise<Choice<null>>;
   getTheme(): Promise<Theme>;
   setTheme(theme: Theme): Promise<Theme>;
+  /** Escolhe uma pasta de Skill ou um arquivo .md para inspecionar. Nada é gravado. */
+  openLocalImport(kind: ResourceKind): Promise<Choice<OpenedImport>>;
+  /** Salva uma cópia onde o usuário escolher no diálogo do sistema. */
+  exportResource(resource: ResourceRef): Promise<Choice<null>>;
   /** Programas instalados que podem abrir um projeto. */
   getPrograms(): Promise<Program[]>;
   /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
@@ -56,6 +93,8 @@ export const channels = {
   allowPersonalConfig: 'personal-config:allow',
   getTheme: 'theme:get',
   setTheme: 'theme:set',
+  openLocalImport: 'import:open-local',
+  exportResource: 'resource:export',
   getPrograms: 'project:programs',
   openProject: 'project:open',
   openGitHub: 'github:open',

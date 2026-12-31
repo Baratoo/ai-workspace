@@ -68,6 +68,12 @@ export async function addProject({ app, page }: Running, path: string): Promise<
   ).toBeVisible();
 }
 
+/** Abre uma seção da aba Claude Code do projeto selecionado. */
+export async function openSection(page: Page, name: string): Promise<void> {
+  await page.getByRole('tab', { name: 'Claude Code' }).click();
+  await page.getByRole('navigation', { name: 'Claude Code' }).getByRole('button', { name }).click();
+}
+
 export function backendPid(userData: string): number {
   const log = readFileSync(join(userData, 'data/logs/desktop.log'), 'utf8');
   return Number([...log.matchAll(/iniciando \(pid (\d+)\)/g)].at(-1)?.[1]);

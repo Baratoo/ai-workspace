@@ -49,6 +49,14 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | `typescript-eslint` ainda não suporta TypeScript 7 | [issue 12518](https://github.com/typescript-eslint/typescript-eslint/issues/12518) |
 | API do GitHub sem conta: 60 consultas por hora; árvore grande vem com `truncated` | [limites](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
 
+## Fontes de Skills
+
+| Fato | Fonte |
+|---|---|
+| A API do skills.sh exige token OIDC da Vercel; `/api/` é vedado a robôs | [API](https://skills.sh/docs/api), [robots.txt](https://skills.sh/robots.txt) |
+| Pesquisa de repositórios sem conta: 10 por minuto; pesquisa de código exige conta | [search](https://docs.github.com/en/rest/search/search) |
+| `topic:claude-skills` separa Skills de exercícios e bibliotecas melhor que palavras soltas | Comparação com "sql" e "testing" em 31/12/2026 |
+
 ## Git
 
 | Fato | Fonte |
@@ -59,6 +67,8 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 
 ## Descobertas na implementação
 
+- No Jackson 3, `boolean` primitivo ausente no JSON é erro; use `Boolean` em campos opcionais.
+- Em desenvolvimento, o React inscreve efeitos duas vezes: uma consulta atrasada da primeira inscrição podia apagar o aviso de falha do serviço.
 - No Windows, `Process.descendants()` de um processo já encerrado pode devolver programas alheios, porque os números são reaproveitados: 40 de 1.061 execuções em um experimento local. Encerre descendentes só com o processo vivo.
 - O Git só chama o filtro `clean` em `status` quando o arquivo tem o mesmo tamanho e data diferente. Sem isso, um teste de filtro hostil passa sem provar nada.
 - Na árvore do GitHub, pastas vêm sem `size`; o Jackson 3 recusa campo ausente em tipo primitivo. O teste com servidor falso só pegou isso depois da prova real.

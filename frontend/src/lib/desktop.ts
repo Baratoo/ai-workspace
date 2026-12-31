@@ -4,9 +4,15 @@ export type {
   AuthorizedDirectory,
   BackendState,
   Choice,
+  OpenedImport,
   DesktopBridge,
   Program,
   Project,
+  RepositoryInfo,
+  ResourceKind,
+  ResourceRef,
+  Scope,
+  Theme,
 } from '../../../desktop/src/shared/bridge';
 
 declare global {

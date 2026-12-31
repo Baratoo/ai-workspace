@@ -1,5 +1,6 @@
 import { FolderOpen, Folders, Plus } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
+import { useNavigation } from '@/app/navigation';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { ListColumn, PathItem } from '@/components/ui/list-column';
@@ -12,7 +13,8 @@ import { ProjectDetails } from './ProjectDetails';
 
 export function ProjectsView() {
   const [projects, reload] = useLoad('projects', api.projects, { refreshOnFocus: true });
-  const [selectedId, setSelectedId] = useState<string>();
+  const { route, go } = useNavigation();
+  const selectedId = route.view === 'projects' ? route.projectId : undefined;
   const [choosing, setChoosing] = useState(false);
   const [discovering, setDiscovering] = useState<AuthorizedDirectory>();
   const [message, setMessage] = useState<string>();
@@ -22,8 +24,14 @@ export function ProjectsView() {
   const empty = projects.status === 'ready' && items.length === 0;
 
   function select(id: string | undefined) {
-    setSelectedId(id);
     setDiscovering(undefined);
+    // Trocar de projeto mantém a aba: é assim que se compara um com o outro.
+    go({
+      view: 'projects',
+      ...(id !== undefined && { projectId: id }),
+      ...(route.view === 'projects' && route.tab && { tab: route.tab }),
+      ...(route.view === 'projects' && route.section && { section: route.section }),
+    });
   }
 
   async function addProject() {

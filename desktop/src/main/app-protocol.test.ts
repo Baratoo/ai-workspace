@@ -72,6 +72,8 @@ describe('rotas da API', () => {
     ['POST', '/api/projects/individual'],
     ['POST', '/api/personal-config'],
     ['POST', '/api/personal-config/write'],
+    ['POST', '/api/imports/local'],
+    ['POST', '/api/resources/export'],
     ['GET', `/api/projects/${ID}/location`],
     ['PUT', '/api/system/status'],
     ['GET', '/api'],

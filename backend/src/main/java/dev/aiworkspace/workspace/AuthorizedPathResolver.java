@@ -51,6 +51,24 @@ public class AuthorizedPathResolver {
         }
     }
 
+    /** Arquivo comum escolhido pelo usuário no seletor nativo. */
+    public Path resolveFile(String rawPath) {
+        try {
+            var path = Path.of(rawPath);
+            if (!path.isAbsolute() || path.getParent() == null) {
+                throw ApiException.accessDenied();
+            }
+            var folder = resolveRoot(path.getParent().toString());
+            var file = folder.resolve(path.getFileName());
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+                throw ApiException.accessDenied();
+            }
+            return file;
+        } catch (InvalidPathException e) {
+            throw ApiException.accessDenied();
+        }
+    }
+
     /** Resolve um caminho relativo garantindo que o destino real continue dentro da raiz. */
     public Path resolveInside(Path root, String relativePath) {
         try {

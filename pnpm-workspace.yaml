@@ -12,3 +12,12 @@ savePrefix: ''
 allowBuilds:
   electron-winstaller: false
   esbuild: false
+# Dependências do empacotador com falhas conhecidas. Não vão para o aplicativo; cada mudança aqui
+# exige `pnpm package` e `pnpm verify:package`.
+overrides:
+  app-builder-lib>tar: ^8.2.1
+  node-gyp>tar: ^8.2.1
+  semver@7: ^7.8.6
+  app-builder-lib>minimatch: ^11.0.8
+  '@electron/universal>minimatch': ^11.0.8
+  '@electron/asar>minimatch': ^11.0.8

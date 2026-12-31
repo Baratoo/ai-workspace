@@ -87,6 +87,17 @@ public class OperationRepository {
                 .list();
     }
 
+    /** Operações que mexeram no arquivo ou em algo dentro da pasta, da mais nova para a antiga. */
+    List<Operation> touching(String root, String location) {
+        return jdbc.sql(
+                        "SELECT * FROM operation WHERE id IN (SELECT operation_id FROM operation_file"
+                                + " WHERE root = ? AND (path = ? OR substr(path, 1, ?) = ?))"
+                                + " ORDER BY sequence DESC")
+                .params(root, location, location.length() + 1, location + "/")
+                .query(ROW_MAPPER)
+                .list();
+    }
+
     Optional<Operation> findById(String id) {
         return jdbc.sql("SELECT * FROM operation WHERE id = ?")
                 .param(id)

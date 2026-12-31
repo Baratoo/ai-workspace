@@ -14,3 +14,7 @@ export function formatSize(bytes: number): string {
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+
+const dateOnly = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
+
+export const formatDate = (iso: string) => dateOnly.format(new Date(iso));

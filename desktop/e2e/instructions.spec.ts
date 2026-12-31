@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { addProject, test } from './app';
+import { addProject, openSection, test } from './app';
 
 test('edita, resolve mudança externa, restaura e protege texto não salvo', async ({
   running,
@@ -13,7 +13,7 @@ test('edita, resolve mudança externa, restaura e protege texto não salvo', asy
   mkdirSync(project);
   writeFileSync(file, '# Regras\r\noriginal\r\n');
   await addProject(running, project);
-  await page.getByRole('tab', { name: 'Instruções' }).click();
+  await openSection(page, 'Instruções');
   const editor = page.getByRole('textbox', { name: 'Conteúdo de CLAUDE.md' });
 
   await editor.fill('# Regras\nalterado\n');

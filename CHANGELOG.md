@@ -2,6 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.0]
+
+Ainda não publicada.
+
+### Adicionado
+
+- Biblioteca com as Skills de todos os projetos: cópias, versões diferentes e categorias.
+- Criar, editar por campos ou texto, copiar, exportar e remover Skills, no projeto ou no escopo pessoal.
+- Atualização de Skills importadas, com as diferenças da origem e as suas.
+- Fontes de Skills: repositórios guardados, pesquisa no GitHub e importação de pasta local.
+- Revisão das diferenças antes de gravar qualquer recurso, com desfazer.
+- Escolha do tema e botão de voltar.
+
+### Alterado
+
+- As versões guardadas pelo aplicativo passam a ser cifradas.
+- Configurações, instruções e Skills ficam juntas na aba Claude Code; o diagnóstico foi para Ajustes.
+
 ## [0.1.0] - 31/12/2026
 
 Ainda não publicada.
