@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage, Loaded } from '@/components/ui/feedback';
 import { Field, inputClass } from '@/components/ui/field';
 import { FocusedHeading } from '@/components/ui/focused-heading';
 import { Toolbar } from '@/components/ui/toolbar';
 import { getDraft, setDraft, type Draft } from '@/lib/drafts';
-import { api, type ChangePreview, type FileContent, type FileEntry } from '@/lib/api';
+import {
+  api,
+  type ChangePreview,
+  type FileContent,
+  type FileEntry,
+  type HeaderValue,
+} from '@/lib/api';
 import type { ResourceRef } from '@/lib/desktop';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
@@ -253,6 +259,12 @@ function TextEditor({
   const [error, setError] = useState<string>();
   const [header, setHeader] = useState<{ text: string; fields: Record<string, unknown> }>();
 
+  // Cada campo passa pelo backend. As edições entram em fila, sempre sobre o texto mais novo, e a
+  // revisão espera por elas: sem isso, revisar logo após digitar perderia a última edição.
+  const latest = useRef(draft?.text);
+  const pending = useRef(Promise.resolve(true));
+  const [typing, setTyping] = useState(false);
+
   const text = draft?.text ?? saved;
   const dirty = draft !== undefined && (initialText !== undefined || draft.text !== saved);
   const changedOutside = initialText === undefined && dirty && draft.baseHash !== content.hash;
@@ -280,6 +292,7 @@ function TextEditor({
   }, [showFields, mode, header?.text, text]);
 
   function update(next: Draft | undefined) {
+    latest.current = next?.text;
     setLocalDraft(next);
     setDraft(draftKey, next);
   }
@@ -292,7 +305,27 @@ function TextEditor({
     );
   }
 
+  function editField(key: string, value: HeaderValue) {
+    pending.current = pending.current.then(async () => {
+      setError(undefined);
+      try {
+        const edited = await api.editHeader(latest.current ?? saved, { [key]: value });
+        setHeader({ text: edited.text, fields: edited.fields });
+        edit(edited.text);
+        return true;
+      } catch (failure) {
+        setError((failure as Error).message);
+        return false;
+      }
+    });
+  }
+
   async function prepare(step: () => Promise<ChangePreview>, deleting = false) {
+    const applied = await pending.current;
+    pending.current = Promise.resolve(true);
+    // O erro do campo já está na tela; revisar sem ele esconderia que a edição não entrou.
+    if (!applied) return;
+    setTyping(false);
     setError(undefined);
     try {
       setReview({ preview: await step(), deleting });
@@ -357,8 +390,8 @@ function TextEditor({
         {content.problem === null && (
           <Button
             variant="primary"
-            disabled={!dirty}
-            onClick={() => void prepare(() => plan(text))}
+            disabled={!dirty && !typing}
+            onClick={() => void prepare(() => plan(latest.current ?? saved))}
           >
             Revisar alterações
           </Button>
@@ -377,17 +410,13 @@ function TextEditor({
       )}
       {error !== undefined && <ErrorMessage className="border-b px-5 py-2.5">{error}</ErrorMessage>}
       {showFields && mode === 'fields' ? (
-        <div className="overflow-y-auto">
+        <div className="overflow-y-auto" onInput={() => setTyping(true)}>
           {header && (
             <HeaderFields
-              text={text}
               fields={header.fields}
               schema={schema}
               disabled={false}
-              onChange={(next, fields) => {
-                setHeader({ text: next, fields });
-                edit(next);
-              }}
+              onChange={editField}
             />
           )}
           <p className="px-5 pb-4 text-sm text-muted-foreground">

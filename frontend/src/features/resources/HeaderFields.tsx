@@ -1,43 +1,27 @@
-import { useState } from 'react';
-import { ErrorMessage } from '@/components/ui/feedback';
 import { Field, inputClass, Select } from '@/components/ui/field';
-import { api, type HeaderValue } from '@/lib/api';
+import type { HeaderValue } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { FieldSchema } from './kinds';
 
 interface Props {
-  text: string;
   /** Campos lidos do texto atual. */
   fields: Record<string, unknown>;
   schema: FieldSchema[];
   disabled: boolean;
-  onChange: (text: string, fields: Record<string, unknown>) => void;
+  onChange: (key: string, value: HeaderValue) => void;
 }
 
 /**
  * Formulário sobre o cabeçalho YAML. O texto continua sendo a fonte: cada campo altera só o próprio
  * trecho, e o que o formulário não conhece fica como está.
  */
-export function HeaderFields({ text, fields, schema, disabled, onChange }: Props) {
-  const [error, setError] = useState<string>();
-
-  async function change(key: string, value: HeaderValue) {
-    setError(undefined);
-    try {
-      const edited = await api.editHeader(text, { [key]: value });
-      onChange(edited.text, edited.fields);
-    } catch (failure) {
-      setError((failure as Error).message);
-    }
-  }
-
+export function HeaderFields({ fields, schema, disabled, onChange }: Props) {
   const unknown = Object.keys(fields).filter(
     (key) => key !== 'name' && !schema.some((field) => field.key === key),
   );
 
   return (
     <div className="grid max-w-[760px] grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 @xl:grid-cols-2">
-      {error !== undefined && <ErrorMessage className="col-span-full">{error}</ErrorMessage>}
       {schema.map((field) => (
         <div
           key={field.key}
@@ -52,7 +36,7 @@ export function HeaderFields({ text, fields, schema, disabled, onChange }: Props
                 field={field}
                 value={fields[field.key]}
                 disabled={disabled}
-                onCommit={(value) => void change(field.key, value)}
+                onCommit={(value) => onChange(field.key, value)}
               />
             )}
           </Field>
