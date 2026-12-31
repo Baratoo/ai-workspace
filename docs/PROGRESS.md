@@ -10,22 +10,20 @@ Em execução: [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md), uma branch e um PR por 
 |---|---|
 | 0.1 MVP | Na `main` (PR #4) |
 | 1. 0.2: base de alterações e Skills | Na `main` (PR #5) |
-| 2. Git e histórico | Concluída |
-| 3. 0.3: subagents, rules, hooks, MCP e ajustes | Próxima |
-| 4. 0.4: templates | — |
+| 2. Git e histórico | Na `main` (PR #6) |
+| 3. 0.3: subagents, rules, hooks, MCP e ajustes | Concluída |
+| 4. 0.4: templates | Próxima |
 | 5. 0.5: GitHub | Vai precisar que o autor cadastre um GitHub App |
 | 6. 0.6: fechamento | — |
-
-Subagents e rules já têm todo o backend e as telas genéricas de `features/resources`; falta ligá-los na interface.
 
 ## Última verificação (31/12/2026, Windows 10)
 
 | Verificação | Resultado |
 |---|---|
-| `pnpm test:backend` | 239 testes |
-| `pnpm test` | 94 testes |
-| `pnpm test:e2e` | 19 testes no Electron real, com axe nos dois temas |
-| `pnpm verify:package` | Aprovado desde a 0.0.1 e desde a 0.1.0 |
+| `pnpm test:backend` | 258 testes |
+| `pnpm test` | 109 testes |
+| `pnpm test:e2e` | 21 testes no Electron real, com axe nos dois temas |
+| `pnpm verify:package` | Aprovado, com atualização da 0.2.0 para a 0.3.0 |
 | `pnpm audit` | Sem vulnerabilidades, inclusive no empacotador |
 
 ## Não verificado

@@ -10,6 +10,7 @@ import dev.aiworkspace.change.WritableRoots;
 import dev.aiworkspace.claude.ClaudeLocations;
 import dev.aiworkspace.claude.FrontMatter;
 import dev.aiworkspace.claude.Scope;
+import dev.aiworkspace.config.SettingsService;
 import dev.aiworkspace.project.ProjectService;
 import dev.aiworkspace.shared.ApiException;
 import dev.aiworkspace.shared.Hashes;
@@ -62,7 +63,8 @@ public class ResourceService {
                                 ref.projectId(),
                                 "Criar " + ref.kind().label() + " " + ref.displayName(),
                                 List.of(change(ref, file.path(), null, file.content())))
-                        .warn(warnings(ref)));
+                        .warn(warnings(ref))
+                        .widening(widens(ref, file.path(), "", text)));
     }
 
     /** Altera ou cria um arquivo do recurso. {@code baseHash} é a versão que o usuário abriu. */
@@ -79,10 +81,11 @@ public class ResourceService {
         }
         return changes.plan(
                 Draft.of(
-                        ref.kind().type("update"),
-                        ref.projectId(),
-                        "Alterar " + ref.kind().label() + " " + ref.displayName(),
-                        List.of(change(ref, path, current, format.encode(text)))));
+                                ref.kind().type("update"),
+                                ref.projectId(),
+                                "Alterar " + ref.kind().label() + " " + ref.displayName(),
+                                List.of(change(ref, path, current, format.encode(text))))
+                        .widening(widens(ref, path, format.text(), text)));
     }
 
     /** Apaga um arquivo auxiliar de uma Skill. */
@@ -272,6 +275,21 @@ public class ResourceService {
             throw ApiException.rejected(
                     "INVALID_HEADER", "O nome do subagent não pode ter dois-pontos.");
         }
+    }
+
+    /** Skill e comando que aprovam mais ferramentas, ou subagent com modo mais permissivo. */
+    private static boolean widens(ResourceRef ref, String path, String before, String after) {
+        if (!path.equals(ref.entry()) || ref.kind() == ResourceKind.RULE) {
+            return false;
+        }
+        var old = FrontMatter.parse(before);
+        var now = FrontMatter.parse(after);
+        if (ref.kind() == ResourceKind.AGENT) {
+            return SettingsService.modeLevel(now.text("permissionMode"))
+                    > SettingsService.modeLevel(old.text("permissionMode"));
+        }
+        var tools = "[,\\s]+(?![^(]*\\))"; // espaço dentro de Bash(git push *) não separa
+        return !old.list("allowed-tools", tools).containsAll(now.list("allowed-tools", tools));
     }
 
     private static boolean blank(String text) {

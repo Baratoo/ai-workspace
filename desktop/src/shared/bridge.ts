@@ -58,6 +58,16 @@ export interface RepositoryInfo {
   url: string;
 }
 
+/** Mudança ou teste de um servidor MCP pelo comando oficial do Claude Code. */
+export interface McpRequest {
+  action: 'add' | 'remove' | 'check';
+  projectId: string;
+  scope: Scope;
+  name: string;
+  /** Só ao adicionar. */
+  fields?: Record<string, unknown>;
+}
+
 export const programs = ['explorer', 'terminal', 'vscode', 'intellij'] as const;
 export type Program = (typeof programs)[number];
 
@@ -69,6 +79,13 @@ export interface DesktopBridge {
   addDirectory(): Promise<Choice<AuthorizedDirectory>>;
   /** Pede, em diálogo nativo, permissão para ler ou alterar a configuração pessoal. */
   allowPersonalConfig(write: boolean): Promise<Choice<null>>;
+  /** Confirma em diálogo nativo e só então executa. `value` descreve o resultado. */
+  runMcp(request: McpRequest): Promise<Choice<string>>;
+  /** Quais destes nomes faltam no computador. Nenhum valor é devolvido. */
+  findMissing(
+    variables: string[],
+    commands: string[],
+  ): Promise<{ variables: string[]; commands: string[] }>;
   getTheme(): Promise<Theme>;
   setTheme(theme: Theme): Promise<Theme>;
   /** Escolhe uma pasta de Skill ou um arquivo .md para inspecionar. Nada é gravado. */
@@ -91,6 +108,8 @@ export const channels = {
   addProject: 'project:add',
   addDirectory: 'directory:add',
   allowPersonalConfig: 'personal-config:allow',
+  runMcp: 'mcp:run',
+  findMissing: 'environment:find-missing',
   getTheme: 'theme:get',
   setTheme: 'theme:set',
   openLocalImport: 'import:open-local',

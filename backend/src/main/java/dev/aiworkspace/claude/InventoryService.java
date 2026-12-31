@@ -7,6 +7,8 @@ import dev.aiworkspace.project.ProjectService;
 import dev.aiworkspace.shared.Redactor;
 import dev.aiworkspace.workspace.DirectoryEntry;
 import dev.aiworkspace.workspace.SafeReader;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,6 +31,7 @@ public class InventoryService {
     private final SettingsReader settingsReader;
     private final McpReader mcpReader;
     private final JsonMapper json;
+    private final RegistryPolicy registry;
 
     InventoryService(
             ProjectService projects,
@@ -36,7 +39,9 @@ public class InventoryService {
             SafeReader reader,
             SettingsReader settingsReader,
             McpReader mcpReader,
-            JsonMapper json) {
+            JsonMapper json,
+            RegistryPolicy registry) {
+        this.registry = registry;
         this.projects = projects;
         this.locations = locations;
         this.reader = reader;
@@ -98,6 +103,9 @@ public class InventoryService {
             items.addAll(skillsAndCommands());
             items.addAll(agents());
             items.addAll(mcp());
+            items.addAll(plugins(settings));
+            items.addAll(named(Kind.OUTPUT_STYLE, "output-styles", ".md"));
+            items.addAll(named(Kind.WORKFLOW, "workflows", ".js"));
             return new Inventory(locations.personalAllowed(), items, problems);
         }
 
@@ -206,6 +214,9 @@ public class InventoryService {
 
         private List<SettingsFile> settingsFiles() {
             var files = new ArrayList<SettingsFile>();
+            var policy = registry.values();
+            addPolicy(files, policy.machine(), RegistryPolicy.MACHINE);
+            var fromRegistry = !files.isEmpty();
             locations
                     .managed()
                     .ifPresent(root -> {
@@ -222,6 +233,19 @@ public class InventoryService {
                             }
                         }
                     });
+            if (fromRegistry && files.size() > 1) {
+                // Por padrão a primeira fonte com política vale sozinha.
+                files.subList(1, files.size()).clear();
+                problems.add(
+                        new Problem(
+                                "managed-settings.json",
+                                "Há também uma política no registro do Windows, que vem antes. A"
+                                        + " análise usa só a do registro; a organização pode ter"
+                                        + " configurado a soma das duas."));
+            }
+            if (files.isEmpty()) {
+                addPolicy(files, policy.user(), RegistryPolicy.USER);
+            }
             addSettings(
                     files,
                     Scope.LOCAL,
@@ -246,6 +270,16 @@ public class InventoryService {
             return files;
         }
 
+        private void addPolicy(List<SettingsFile> files, String text, String label) {
+            if (text == null) {
+                return;
+            }
+            var content = parse(text, label);
+            if (content != null) {
+                files.add(new SettingsFile(Scope.MANAGED, label, content));
+            }
+        }
+
         private void addSettings(
                 List<SettingsFile> files, Scope scope, Path root, String path, String label) {
             var content = json(root, path, label);
@@ -259,6 +293,9 @@ public class InventoryService {
         private List<InventoryItem> skillsAndCommands() {
             var skills = new ArrayList<InventoryItem>();
             var commands = new ArrayList<InventoryItem>();
+            for (var source : ancestors()) {
+                skills.addAll(skills(source));
+            }
             for (var source : sources) {
                 skills.addAll(skills(source));
                 for (var path :
@@ -311,23 +348,143 @@ public class InventoryService {
 
         private List<InventoryItem> agents() {
             var items = new ArrayList<InventoryItem>();
+            var outer = new ArrayList<InventoryItem>();
+            ancestors().forEach(source -> addAgents(source, outer));
+            sources.forEach(source -> addAgents(source, items));
+            // Entre pastas do repositório, vale o mais próximo do projeto.
+            var overridden = new ArrayList<InventoryItem>();
+            for (var item : outer) {
+                var closer =
+                        items.stream()
+                                .anyMatch(other ->
+                                        other.scope() == Scope.PROJECT
+                                                && other.name().equalsIgnoreCase(item.name()));
+                if (closer) {
+                    overridden.add(
+                            item.with(Status.OVERRIDDEN, "Substituído por: pasta mais próxima"));
+                } else {
+                    items.add(item);
+                }
+            }
+            var result = new ArrayList<>(Precedence.winnerPerName(items, Precedence.AGENTS));
+            result.addAll(overridden);
+            return result;
+        }
+
+        /**
+         * Pastas acima do projeto até a raiz do repositório, da mais próxima para a mais distante.
+         * Só dentro da pasta autorizada, e nada quando o projeto já é a raiz.
+         */
+        private List<Source> ancestors() {
+            var result = new ArrayList<Source>();
+            for (var folder : foldersDownToProject().reversed()) {
+                if (!folder.equals(project)) {
+                    result.add(new Source(Scope.PROJECT, folder, ".claude/", folder + "/.claude/"));
+                }
+                if (Files.exists(folder.resolve(".git"), LinkOption.NOFOLLOW_LINKS)) {
+                    return result;
+                }
+            }
+            return List.of();
+        }
+
+        private void addAgents(Source source, List<InventoryItem> items) {
+            for (var path : reader.findFiles(source.root(), source.base() + "agents", ".md")) {
+                var file = source.file("agents/" + path);
+                var text = text(source.root(), source.base() + "agents/" + path, file);
+                if (text == null) {
+                    continue;
+                }
+                var matter = frontMatter(text, file);
+                var name = matter.text("name");
+                if (name == null) {
+                    problems.add(new Problem(file, "Subagent sem o campo obrigatório name."));
+                } else {
+                    items.add(described(Kind.AGENT, name, source, file, matter));
+                }
+            }
+        }
+
+        // Plugins, estilos e workflows ---------------------------------------------------------
+
+        private List<InventoryItem> named(Kind kind, String folder, String extension) {
+            var items = new ArrayList<InventoryItem>();
             for (var source : sources) {
-                for (var path : reader.findFiles(source.root(), source.base() + "agents", ".md")) {
-                    var file = source.file("agents/" + path);
-                    var text = text(source.root(), source.base() + "agents/" + path, file);
-                    if (text == null) {
+                if (source.scope() == Scope.MANAGED) {
+                    continue;
+                }
+                for (var entry : reader.list(source.root(), source.base() + folder)) {
+                    if (!entry.name().endsWith(extension)) {
                         continue;
                     }
-                    var matter = frontMatter(text, file);
-                    var name = matter.text("name");
-                    if (name == null) {
-                        problems.add(new Problem(file, "Subagent sem o campo obrigatório name."));
+                    var path = folder + "/" + entry.name();
+                    var name =
+                            entry.name().substring(0, entry.name().length() - extension.length());
+                    if (extension.equals(".md")) {
+                        var text = text(source.root(), source.base() + path, source.file(path));
+                        if (text != null) {
+                            var matter = frontMatter(text, source.file(path));
+                            var own = matter.text("name");
+                            items.add(
+                                    described(
+                                            kind,
+                                            own == null ? name : own,
+                                            source,
+                                            source.file(path),
+                                            matter));
+                        }
                     } else {
-                        items.add(described(Kind.AGENT, name, source, file, matter));
+                        items.add(
+                                item(
+                                        kind,
+                                        name,
+                                        source.scope(),
+                                        source.file(path),
+                                        List.of(),
+                                        null));
                     }
                 }
             }
             return Precedence.winnerPerName(items, Precedence.AGENTS);
+        }
+
+        /** O que os ajustes ligam ou desligam, e se está baixado nesta máquina. */
+        private List<InventoryItem> plugins(List<SettingsFile> settings) {
+            var installed =
+                    locations
+                            .personal()
+                            .map(root ->
+                                    json(
+                                            root,
+                                            "plugins/installed_plugins.json",
+                                            "~/.claude/plugins/installed_plugins.json"))
+                            .map(node -> node.path("plugins"))
+                            .orElse(null);
+            var items = new ArrayList<InventoryItem>();
+            for (var file : settings) {
+                for (var plugin : file.content().path("enabledPlugins").properties()) {
+                    var values = new ArrayList<String>();
+                    values.add(plugin.getValue().asBoolean(false) ? "ligado" : "desligado");
+                    if (installed != null) {
+                        var records = installed.path(plugin.getKey());
+                        var record = records.isArray() ? records.path(0) : records;
+                        values.add(
+                                record.isObject()
+                                        ? "versão "
+                                                + record.path("version").asString("desconhecida")
+                                        : "não instalado nesta máquina");
+                    }
+                    items.add(
+                            item(
+                                    Kind.PLUGIN,
+                                    plugin.getKey(),
+                                    file.scope(),
+                                    file.name(),
+                                    values,
+                                    null));
+                }
+            }
+            return Precedence.winnerPerName(items, Precedence.SETTINGS);
         }
 
         private InventoryItem described(
@@ -403,9 +560,10 @@ public class InventoryService {
 
         private JsonNode json(Path root, String path, String label) {
             var text = text(root, path, label);
-            if (text == null) {
-                return null;
-            }
+            return text == null ? null : parse(text, label);
+        }
+
+        private JsonNode parse(String text, String label) {
             try {
                 var node = json.readTree(text);
                 if (node.isObject()) {

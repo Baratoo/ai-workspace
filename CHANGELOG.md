@@ -2,6 +2,23 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.3.0]
+
+Ainda não publicada.
+
+### Adicionado
+
+- Criar, editar, importar, copiar, exportar e remover subagents e rules, no projeto, no pessoal e pela Biblioteca.
+- Hooks: criar, editar, copiar e remover nos cinco tipos oficiais, com aviso de comandos perigosos e de hooks repetidos. O aplicativo nunca os executa.
+- Ajustes e permissões: editar as chaves da referência oficial, ver as regras por ordem e arquivo e restaurar versões.
+- Servidores MCP do projeto: adicionar, editar, copiar e remover, com segredos só por variável de ambiente. Os pessoais e locais passam pelo comando oficial do Claude Code.
+- Diagnóstico de MCP: programas e variáveis ausentes, e teste de conexão com confirmação.
+- O resumo inclui plugins, estilos de saída, workflows, recursos de pastas acima do projeto e a política do registro do Windows.
+
+### Corrigido
+
+- Revisar logo após digitar em um campo podia perder a última edição.
+
 ## [0.2.0]
 
 Ainda não publicada.

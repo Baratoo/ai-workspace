@@ -11,7 +11,9 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.util.FileSystemUtils;
 import tools.jackson.databind.JsonNode;
 
@@ -25,7 +27,9 @@ class TimelineApiTest extends GitTest {
     private String projectId;
 
     @BeforeEach
-    void addRepository() throws Exception {
+    void addRepository(@Autowired JdbcClient jdbc) throws Exception {
+        // O banco é comum a todas as classes, e a linha do tempo mostra todos os projetos.
+        jdbc.sql("DELETE FROM operation").update();
         projectId = addProject(repository);
     }
 

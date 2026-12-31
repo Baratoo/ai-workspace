@@ -21,6 +21,14 @@ import {
 } from '../shared/bridge';
 import { APP_ORIGIN, bundledAssets, createAppProtocolHandler, UUID } from './app-protocol';
 import { Backend } from './backend';
+import {
+  checkHttp,
+  findClaude,
+  missingFrom,
+  registryPolicy,
+  run as runCommand,
+  statusLines,
+} from './claude-command';
 import { claudePaths } from './claude-paths';
 import { createLog } from './log';
 import { Preferences } from './preferences';
@@ -56,13 +64,19 @@ async function run(): Promise<void> {
   let dataKey = '';
   const mainWindow = () => BrowserWindow.getAllWindows()[0];
 
-  const backend = new Backend({
+  const backend: Backend = new Backend({
     ...(app.isPackaged ? packagedPaths() : developmentPaths()),
     dataDirectory,
     claude,
     dataKey: () => dataKey,
     gitPath: findGit(process.env),
     log,
+    beforeReady: async () =>
+      backend.fetch('/api/registry-policy', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(await registryPolicy(process.env)),
+      }),
     onState: (state) => mainWindow()?.webContents.send(channels.backendState, state),
   });
 
@@ -157,6 +171,10 @@ async function run(): Promise<void> {
   );
   handle(channels.openLocalImport, (kind) => openLocalImport(mainWindow()!, backend, kind));
   handle(channels.exportResource, (resource) => exportResource(mainWindow()!, backend, resource));
+  handle(channels.runMcp, (request) => runMcp(mainWindow()!, backend, request));
+  handle(channels.findMissing, (variables, commands) =>
+    missingFrom(process.env, texts(variables), texts(commands)),
+  );
   handle(channels.getTheme, () => preferences.theme);
   handle(channels.setTheme, (theme) => {
     nativeTheme.themeSource = preferences.setTheme(theme);
@@ -289,6 +307,77 @@ async function exportResource(
   });
   if (canceled || !filePath) return { status: 'cancelled' };
   return post<null>(backend, '/api/resources/export', { ref: resource, destination: filePath });
+}
+
+const texts = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 200) : [];
+
+/**
+ * O backend valida e monta os argumentos; aqui o usuário vê o que será executado e confirma. O
+ * `~/.claude.json` só é alterado pelo próprio Claude Code.
+ */
+async function runMcp(
+  window: BrowserWindow,
+  backend: Backend,
+  request: unknown,
+): Promise<Choice<string>> {
+  const prepared = await post<{
+    arguments: string[];
+    directory: string;
+    summary: string;
+    url: string | null;
+  }>(backend, '/api/config/mcp/command', request);
+  if (prepared.status !== 'done') return prepared;
+  const { arguments: args, directory, summary, url } = prepared.value;
+  const action = (request as { action: string }).action;
+  const claude = url === null ? findClaude(process.env, app.getPath('home')) : undefined;
+  if (url === null && !claude) {
+    return {
+      status: 'rejected',
+      message: `O Claude Code não foi encontrado neste computador. Rode no terminal: ${summary}`,
+    };
+  }
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question',
+    title: 'Servidor MCP',
+    message:
+      action === 'check'
+        ? 'Testar a conexão com este servidor?'
+        : action === 'add'
+          ? 'Adicionar este servidor à sua configuração do Claude Code?'
+          : 'Remover este servidor da sua configuração do Claude Code?',
+    detail:
+      url === null
+        ? `Será executado em ${directory}:\n\n${summary}\n\n` +
+          (action === 'check'
+            ? 'O Claude Code vai iniciar o programa do servidor ou acessar o endereço dele, com as suas credenciais.'
+            : action === 'remove'
+              ? 'Se for um servidor remoto, o login guardado para ele também é apagado. O aplicativo não desfaz esta ação.'
+              : 'O aplicativo não desfaz esta ação, mas o servidor pode ser removido depois.')
+        : `Um pedido será enviado para:\n\n${url}\n\nNenhuma credencial vai junto.`,
+    buttons: [
+      action === 'check' ? 'Testar' : action === 'add' ? 'Adicionar' : 'Remover',
+      'Cancelar',
+    ],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response !== 0) return { status: 'cancelled' };
+  if (url !== null) return { status: 'done', value: await checkHttp(url) };
+  const { ok, output } = await runCommand(claude!, args, directory);
+  if (action === 'check') {
+    return {
+      status: 'done',
+      value: statusLines(output) ?? 'O Claude Code não informou a situação do servidor.',
+    };
+  }
+  return ok
+    ? { status: 'done', value: action === 'add' ? 'Servidor adicionado.' : 'Servidor removido.' }
+    : {
+        status: 'rejected',
+        message: `O Claude Code recusou o comando. Rode no terminal para ver o motivo: ${summary}`,
+      };
 }
 
 /** Pedido do processo principal ao backend, com o resultado no formato da interface. */

@@ -78,3 +78,12 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 - `app.process()` do Playwright com Electron é um `cmd.exe` intermediário no Windows.
 - `page.evaluate()` ignora a CSP para `eval`; teste em outra tarefa (`setTimeout`).
 - O `tar` sai com código 2 quando um filtro não encontra nada, mesmo tendo extraído o resto.
+
+## Hooks, MCP e ajustes (confirmado em 31/12/2026)
+
+- Hooks: 35 eventos e cinco tipos (`command`, `http`, `mcp_tool`, `prompt`, `agent`), em <https://code.claude.com/docs/en/hooks>.
+- MCP: `${VAR}` e `${VAR:-padrão}` valem em `command`, `args`, `env`, `url` e `headers`. Sem tipo, a entrada é `stdio`. Remover um servidor remoto pelo comando apaga o login guardado. <https://code.claude.com/docs/en/mcp>
+- Permissões: negar, depois perguntar, depois permitir, sem importar a especificidade nem o arquivo. `auto` e `bypassPermissions` como modo padrão só valem no pessoal.
+- Política da organização: a primeira fonte vale sozinha, nesta ordem: servidor, registro `HKLM`, arquivos, registro `HKCU`. A organização pode optar pela soma.
+- Skills e subagents são lidos das pastas acima até a raiz do repositório; em subagents, vale o mais próximo.
+- Prova com o Claude Code 2.1.358, em configuração isolada e sem conta: Skill, subagent, hook e servidor MCP nos formatos que o aplicativo grava foram reconhecidos ao iniciar uma sessão; `add-json` e `remove` funcionaram pelo aplicativo.

@@ -6,6 +6,7 @@ export type {
   Choice,
   OpenedImport,
   DesktopBridge,
+  McpRequest,
   Program,
   Project,
   RepositoryInfo,

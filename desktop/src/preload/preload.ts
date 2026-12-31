@@ -12,6 +12,9 @@ const bridge: DesktopBridge = {
   addProject: () => ipcRenderer.invoke(channels.addProject),
   addDirectory: () => ipcRenderer.invoke(channels.addDirectory),
   allowPersonalConfig: (write) => ipcRenderer.invoke(channels.allowPersonalConfig, write),
+  runMcp: (request) => ipcRenderer.invoke(channels.runMcp, request),
+  findMissing: (variables, commands) =>
+    ipcRenderer.invoke(channels.findMissing, variables, commands),
   getTheme: () => ipcRenderer.invoke(channels.getTheme),
   setTheme: (theme) => ipcRenderer.invoke(channels.setTheme, theme),
   openLocalImport: (kind) => ipcRenderer.invoke(channels.openLocalImport, kind),

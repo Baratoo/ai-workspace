@@ -56,6 +56,13 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
   { method: 'GET', path: /^\/api\/skill-sources(?:\/search)?$/ },
   { method: 'POST', path: /^\/api\/skill-sources$/, body: true },
   { method: 'DELETE', path: /^\/api\/skill-sources\/[\w.-]+\/[\w.-]+$/ },
+  // mcp/command fica de fora: executar exige a confirmação nativa.
+  { method: 'GET', path: /^\/api\/config\/(?:hooks|settings|settings\/versions|mcp)$/ },
+  {
+    method: 'POST',
+    path: /^\/api\/config\/(?:hooks\/(?:save|remove|copy)|settings\/(?:save|list|restore)|mcp\/(?:save|remove|copy))$/,
+    body: true,
+  },
   { method: 'GET', path: /^\/api\/personal-config$/ },
   { method: 'DELETE', path: /^\/api\/personal-config(?:\/write)?$/ },
   { method: 'POST', path: new RegExp(`^/api/changes/${UUID}/apply$`), body: true },
