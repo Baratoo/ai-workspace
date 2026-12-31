@@ -11,6 +11,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Inventário das configurações do Claude Code, com escopo, precedência e segredos ocultos.
 - Edição do CLAUDE.md com revisão das diferenças, aviso de mudança externa e histórico para restaurar.
 - Skills e comandos de todos os escopos, com arquivos, nomes sobrepostos e inspeção de scripts, hooks e permissões.
+- Importação de Skills públicas do GitHub em commit fixado, com inspeção antes de instalar, remoção e restauração.
 
 ### Fundação
 

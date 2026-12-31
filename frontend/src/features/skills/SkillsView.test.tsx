@@ -28,6 +28,7 @@ beforeEach(() => {
         skill({ scope: 'USER' }),
       ],
     }),
+    [`GET ${base}/removed`]: () => [],
     [`GET ${base}/details`]: () => ({
       files: [
         { path: 'SKILL.md', size: 10, readable: true },

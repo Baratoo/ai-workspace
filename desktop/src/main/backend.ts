@@ -19,6 +19,8 @@ export interface BackendOptions {
   /** Configurações que o backend lê; ver `claude-paths.ts`. */
   claude: ClaudePaths;
   workingDirectory: string;
+  /** Troca o endereço do GitHub; nunca definido no aplicativo instalado. */
+  githubUrl?: string | undefined;
   log: Log;
   onState: (state: BackendState) => void;
   startTimeoutMs?: number;
@@ -44,7 +46,8 @@ export class Backend {
 
   start(): void {
     if (this.process) return;
-    const { javaPath, jarPath, dataDirectory, claude, workingDirectory, log } = this.options;
+    const { javaPath, jarPath, dataDirectory, claude, workingDirectory, githubUrl, log } =
+      this.options;
     this.setState({ status: 'starting' });
 
     const token = randomBytes(32).toString('base64url');
@@ -54,6 +57,7 @@ export class Backend {
         '-Xmx256m',
         '-XX:+UseSerialGC',
         '-XX:TieredStopAtLevel=1',
+        '-Djava.net.useSystemProxies=true',
         '-jar',
         jarPath,
         '--spring.config.location=classpath:/',
@@ -63,6 +67,7 @@ export class Backend {
           'claude-json': claude.userConfig,
           'managed-dir': claude.managed,
         }).map(([name, path]) => `--app.${name}=${path.replaceAll('\\', '/')}`),
+        ...(githubUrl ? [`--app.github-api=${githubUrl}`, `--app.github-raw=${githubUrl}`] : []),
       ],
       {
         cwd: workingDirectory,

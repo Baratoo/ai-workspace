@@ -23,6 +23,12 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 | Arrepender-se de uma gravação | 20 versões por arquivo, com comparação e restauração | `InstructionsApiTest` |
 | Gravar por meio de link | Pasta e arquivo de destino não podem ser link para fora | `SafeWriterTest` |
 | Conteúdo de Skill vira código na interface | Mostrado sempre como texto; nada é interpretado como HTML ou Markdown | `SkillsView.test.tsx` |
+| Conteúdo diferente do commit escolhido | SHA-1 do Git conferido em cada arquivo; HTTPS sem redirecionamento | `SkillImportApiTest` |
+| Skill escreve fora da própria pasta | Recusa de `..`, links, submódulos, dispositivos, `:`, `.git` e nomes que se confundem no Windows | `SkillImportApiTest` |
+| Instalar algo diferente do que foi mostrado | Impressão digital do conjunto inspecionado | `SkillImportApiTest` |
+| Skill pela metade no projeto | Montada ao lado e renomeada de uma vez | `FolderInstaller`, `SkillImportApiTest` |
+| Remoção apaga arquivos de outro lugar | Recusa pastas com link; cópia antes de remover | `SkillImportApiTest` |
+| Interface abre um endereço qualquer | Só `https://github.com/` | `github-url.test.ts` |
 | Escapar da pasta autorizada | Recusa de `..`, caminhos absolutos, rede, `:` e dispositivos do Windows; comparação pelo caminho real | `AuthorizedPathResolverTest` |
 | Link ou junction leva para fora | Exibido como link, nunca seguido | `AuthorizedPathResolverTest`, `ProjectDiscoveryTest` |
 | Injeção de script | CSP sem script embutido, sem `eval` e sem rede externa | `security.spec.ts` |
@@ -31,6 +37,8 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 
 ## Limites conhecidos
 
+- **A inspeção de Skills não prova que uma Skill é segura.** Instruções em texto comum também podem levar o Claude a agir mal. Leia os arquivos.
+- Em redes que trocam os certificados HTTPS, a importação pode falhar: o Java embutido usa a própria lista de autoridades.
 - **Backups guardam o arquivo inteiro.** Se você escreveu uma senha no CLAUDE.md, ela também está em `data\backups`, na sua pasta de usuário.
 - Entre a última conferência e a troca do arquivo há uma janela de milissegundos. O arquivo trocado herda as permissões da pasta.
 - **O mascaramento é heurístico** em textos livres, como comandos de hooks e permissões. Uma credencial em formato desconhecido pode aparecer na tela.
@@ -43,7 +51,6 @@ Arquivos dos projetos, configurações do Claude Code, credenciais (GitHub, MCP)
 ## Regras para o que vem
 
 - **Gravação:** sempre por `SafeWriter`, com backup por `FileBackups`. Propriedades desconhecidas são preservadas.
-- **Importação de Skills:** commit fixado, limites de tamanho e quantidade, sem links, nada executado, conteúdo mostrado antes de instalar.
 - **Git:** CLI só de leitura, argumentos fixos, com `core.fsmonitor`, diff externo e textconv desativados, porque a configuração de um repositório pode executar programas.
 - **Credenciais:** `safeStorage` do Electron (DPAPI). Nunca em SQLite, logs, backups ou histórico.
 - **Permissões:** nunca ampliar automaticamente.

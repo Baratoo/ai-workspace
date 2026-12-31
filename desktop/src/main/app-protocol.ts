@@ -6,6 +6,7 @@ export const APP_ORIGIN = 'app://bundle';
 
 export const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 
+const IMPORTS = `/api/projects/${UUID}/skill-imports`;
 const INSTRUCTIONS = `/api/projects/${UUID}/instructions`;
 
 /**
@@ -35,6 +36,12 @@ const INTERFACE_ROUTES: readonly { method: string; path: RegExp; body?: true }[]
     body: true,
   },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/skills(?:/details|/file)?$`) },
+  { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/skills/removed$`) },
+  { method: 'POST', path: new RegExp(`^/api/projects/${UUID}/skills/removed/${UUID}$`) },
+  { method: 'DELETE', path: new RegExp(`^/api/projects/${UUID}/skills/imported/[\\w.-]+$`) },
+  { method: 'POST', path: new RegExp(`^${IMPORTS}$`), body: true },
+  { method: 'POST', path: new RegExp(`^${IMPORTS}/${UUID}/(?:prepare|install)$`), body: true },
+  { method: 'GET', path: new RegExp(`^${IMPORTS}/${UUID}/file$`) },
   { method: 'GET', path: /^\/api\/personal-config$/ },
   { method: 'DELETE', path: /^\/api\/personal-config$/ },
   { method: 'GET', path: new RegExp(`^/api/projects/${UUID}/entries$`) },

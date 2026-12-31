@@ -27,16 +27,19 @@ class InstalledSkillService {
     private final ProjectService projects;
     private final ClaudeLocations locations;
     private final SafeReader reader;
+    private final ImportedSkillService imported;
 
     InstalledSkillService(
             InventoryService inventory,
             ProjectService projects,
             ClaudeLocations locations,
-            SafeReader reader) {
+            SafeReader reader,
+            ImportedSkillService imported) {
         this.inventory = inventory;
         this.projects = projects;
         this.locations = locations;
         this.reader = reader;
+        this.imported = imported;
     }
 
     record SkillList(boolean personalIncluded, List<InventoryItem> items, List<Problem> problems) {}
@@ -44,7 +47,11 @@ class InstalledSkillService {
     /** Item da pasta; {@code readable} é falso para links e arquivos grandes demais. */
     record Entry(String path, Long size, boolean readable) {}
 
-    record Details(List<Entry> files, boolean truncated, List<SkillInspector.Finding> findings) {}
+    record Details(
+            List<Entry> files,
+            boolean truncated,
+            List<SkillInspector.Finding> findings,
+            ImportedSkillService.Origin origin) {}
 
     record FileContent(String text, String problem) {}
 
@@ -75,7 +82,8 @@ class InstalledSkillService {
                     false,
                     SkillInspector.inspect(List.of(new SkillFile("SKILL.md", bytes))).stream()
                             .filter(finding -> !finding.code().equals("NO_LICENSE"))
-                            .toList());
+                            .toList(),
+                    null);
         }
         var entries = new ArrayList<Entry>();
         var complete = collect(location.root(), location.relative(), "", 0, entries);
@@ -86,7 +94,11 @@ class InstalledSkillService {
                 files.add(new SkillFile(entry.path(), content));
             }
         }
-        return new Details(entries, !complete, SkillInspector.inspect(files));
+        return new Details(
+                entries,
+                !complete,
+                SkillInspector.inspect(files),
+                scope == Scope.PROJECT ? imported.origin(projectId, name) : null);
     }
 
     FileContent file(String projectId, Kind kind, Scope scope, String name, String path) {

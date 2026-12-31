@@ -5,23 +5,54 @@ import { scopeLabels, statusLabels } from '@/features/settings/labels';
 import { api, type Inventory, type InventoryItem } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
+import { RemovedSkills } from './RemovedSkills';
 import { SkillContents } from './SkillContents';
+import { SkillImport } from './SkillImport';
+import { SkillOrigin } from './SkillOrigin';
 
 const keyOf = ({ kind, scope, name }: InventoryItem) => `${kind}:${scope}:${name}`;
 
 export function SkillsView({ projectId }: { projectId: string }) {
-  const [skills] = useLoad(`skills:${projectId}`, () => api.skills(projectId), {
+  const [skills, reload] = useLoad(`skills:${projectId}`, () => api.skills(projectId), {
     refreshOnFocus: true,
   });
   const [openKey, setOpenKey] = useState<string>();
+  const [importing, setImporting] = useState(false);
+  if (importing) {
+    return (
+      <SkillImport
+        projectId={projectId}
+        onClose={() => setImporting(false)}
+        onInstalled={(name) => {
+          setImporting(false);
+          setOpenKey(`SKILL:PROJECT:${name}`);
+          reload();
+        }}
+      />
+    );
+  }
   return (
     <Loaded load={skills} waiting="Lendo as Skills…">
       {(data) => {
         const open = data.items.find((item) => keyOf(item) === openKey);
         return open ? (
-          <InstalledSkill projectId={projectId} item={open} onClose={() => setOpenKey(undefined)} />
+          <InstalledSkill
+            projectId={projectId}
+            item={open}
+            onClose={() => setOpenKey(undefined)}
+            onRemoved={() => {
+              setOpenKey(undefined);
+              reload();
+            }}
+          />
         ) : (
-          <SkillList skills={data} onOpen={(item) => setOpenKey(keyOf(item))} />
+          <SkillList
+            projectId={projectId}
+            skills={data}
+            onOpen={(item) => setOpenKey(keyOf(item))}
+            onImport={() => setImporting(true)}
+            onRestored={reload}
+          />
         );
       }}
     </Loaded>
@@ -29,14 +60,25 @@ export function SkillsView({ projectId }: { projectId: string }) {
 }
 
 function SkillList({
+  projectId,
   skills: { items, problems, personalIncluded },
   onOpen,
+  onImport,
+  onRestored,
 }: {
+  projectId: string;
   skills: Inventory;
   onOpen: (item: InventoryItem) => void;
+  onImport: () => void;
+  onRestored: () => void;
 }) {
   return (
     <div className="overflow-y-auto pb-6">
+      <div className="flex items-center justify-end border-b px-5 py-2">
+        <Button variant="primary" onClick={onImport}>
+          Importar do GitHub
+        </Button>
+      </div>
       {!personalIncluded && (
         <p className="border-b bg-rail px-5 py-3">
           Mostrando só as Skills do projeto. Para ver também as pessoais, inclua sua configuração
@@ -84,6 +126,7 @@ function SkillList({
           </li>
         ))}
       </ul>
+      <RemovedSkills projectId={projectId} onRestored={onRestored} />
     </div>
   );
 }
@@ -92,10 +135,12 @@ function InstalledSkill({
   projectId,
   item,
   onClose,
+  onRemoved,
 }: {
   projectId: string;
   item: InventoryItem;
   onClose: () => void;
+  onRemoved: () => void;
 }) {
   const key = `${projectId}:${keyOf(item)}`;
   const [details] = useLoad(`skill:${key}`, () => api.skillDetails(projectId, item));
@@ -118,11 +163,23 @@ function InstalledSkill({
         </div>
         <Loaded load={details} waiting="Inspecionando a Skill…">
           {(data) => (
-            <SkillContents
-              details={data}
-              sourceKey={key}
-              loadFile={(path) => api.skillFile(projectId, item, path)}
-            />
+            <>
+              {data.origin && (
+                <SkillOrigin
+                  name={item.name}
+                  origin={data.origin}
+                  onRemove={async () => {
+                    await api.removeSkill(projectId, item.name);
+                    onRemoved();
+                  }}
+                />
+              )}
+              <SkillContents
+                details={data}
+                sourceKey={key}
+                loadFile={(path) => api.skillFile(projectId, item, path)}
+              />
+            </>
           )}
         </Loaded>
       </div>

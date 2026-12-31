@@ -14,6 +14,7 @@ const bridge: DesktopBridge = {
   allowPersonalConfig: () => ipcRenderer.invoke(channels.allowPersonalConfig),
   getPrograms: () => ipcRenderer.invoke(channels.getPrograms),
   openProject: (projectId, program) => ipcRenderer.invoke(channels.openProject, projectId, program),
+  openGitHub: (url) => ipcRenderer.invoke(channels.openGitHub, url),
   openLogs: () => ipcRenderer.invoke(channels.openLogs),
 };
 

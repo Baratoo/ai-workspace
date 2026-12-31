@@ -21,6 +21,7 @@ import { APP_ORIGIN, bundledAssets, createAppProtocolHandler, UUID } from './app
 import { Backend } from './backend';
 import { claudePaths } from './claude-paths';
 import { createLog } from './log';
+import { isGitHubUrl } from './github-url';
 import { findPrograms, openWith } from './programs';
 
 protocol.registerSchemesAsPrivileged([
@@ -145,6 +146,9 @@ async function run(): Promise<void> {
   handle(channels.allowPersonalConfig, () =>
     allowPersonalConfig(mainWindow()!, backend, claude.home),
   );
+  handle(channels.openGitHub, async (url) => {
+    if (isGitHubUrl(url)) await shell.openExternal(url);
+  });
   const programPaths = findPrograms(process.env);
   handle(channels.getPrograms, () => Object.keys(programPaths) as Program[]);
   handle(channels.openProject, (projectId, program) =>
@@ -269,6 +273,8 @@ function developmentPaths() {
     javaPath: join(repositoryRoot, '.tools/jdk-25/bin', javaExecutable()),
     jarPath: join(repositoryRoot, 'backend/target/ai-workspace-backend.jar'),
     workingDirectory: join(repositoryRoot, 'backend/target'),
+    // Só no desenvolvimento: os testes usam um GitHub falso.
+    githubUrl: process.env['AIW_GITHUB_URL'],
   };
 }
 

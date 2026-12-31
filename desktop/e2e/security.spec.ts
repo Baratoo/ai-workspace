@@ -136,6 +136,7 @@ test('a página não acessa rede, disco, Node nem abre janelas', async ({ runnin
       'getBackendState',
       'getPrograms',
       'onBackendState',
+      'openGitHub',
       'openLogs',
       'openProject',
       'restartBackend',

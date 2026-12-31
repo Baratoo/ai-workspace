@@ -47,9 +47,11 @@ Consultas de 31/12/2026. Números de estrelas são aproximados.
 | Electron 45 tem suporte até 27/04/2027 | [endoflife.date](https://endoflife.date/electron) |
 | Protocolo próprio é recomendado no lugar de `file://` | [Electron Security](https://www.electronjs.org/docs/latest/tutorial/security) |
 | `typescript-eslint` ainda não suporta TypeScript 7 | [issue 12518](https://github.com/typescript-eslint/typescript-eslint/issues/12518) |
+| API do GitHub sem conta: 60 consultas por hora; árvore grande vem com `truncated` | [limites](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
 
 ## Descobertas na implementação
 
+- Na árvore do GitHub, pastas vêm sem `size`; o Jackson 3 recusa campo ausente em tipo primitivo. O teste com servidor falso só pegou isso depois da prova real.
 - `Path.toRealPath()` aceita `NUL` e `CON` como se fossem arquivos da pasta; é preciso recusar nomes de dispositivo.
 - Junctions do Windows aparecem em Java como `isOther()`, não como link simbólico.
 - `app.process()` do Playwright com Electron é um `cmd.exe` intermediário no Windows.

@@ -56,6 +56,7 @@ export function fakeDesktop() {
     })),
     getPrograms: vi.fn<DesktopBridge['getPrograms']>(async () => ['explorer', 'vscode']),
     openProject: vi.fn<DesktopBridge['openProject']>(async () => undefined),
+    openGitHub: vi.fn<DesktopBridge['openGitHub']>(async () => undefined),
     openLogs: vi.fn<DesktopBridge['openLogs']>(async () => undefined),
   };
   window.desktop = desktop;

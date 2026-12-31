@@ -23,6 +23,10 @@ public class AuthorizedPathResolver {
     private static final Pattern DEVICE_NAME =
             Pattern.compile("(?i)(CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|(COM|LPT)[0-9¹²³])(\\..*)?");
 
+    public static boolean isDeviceName(String name) {
+        return DEVICE_NAME.matcher(name).matches();
+    }
+
     /** Valida uma pasta escolhida pelo usuário e devolve seu caminho real. */
     public Path resolveRoot(String rawPath) {
         try {

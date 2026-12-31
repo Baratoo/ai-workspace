@@ -28,3 +28,7 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 em diante, do MVP.
 | 22 | `diff` (jsdiff) no frontend | Comparação de linhas testada, sem dependências próprias, BSD-3 | Algoritmo próprio |
 | 23 | Editor de texto simples, com revisão obrigatória das diferenças | Edição curta e segura; o editor completo já é a IDE | CodeMirror ou Monaco |
 | 24 | Só leitura para arquivo em outra codificação ou com finais de linha misturados | Gravar mudaria linhas que o usuário não tocou | Converter em silêncio |
+| 25 | Baixar arquivo por arquivo no commit, sem ZIP | Só o necessário, conferido com o hash do Git, sem risco de bomba de compressão | ZIP do repositório inteiro |
+| 26 | Skill em memória até instalar, com impressão digital | O instalado é exatamente o inspecionado; nada de terceiros no disco antes da confirmação | Pasta temporária |
+| 27 | Skill com `.claude-plugin` não é importada no MVP | Traz hooks e servidores MCP que a tela ainda não mostra | Importar com aviso |
+| 28 | Só remover Skills instaladas pelo aplicativo | As outras podem não ter cópia em lugar nenhum | Remover qualquer uma |

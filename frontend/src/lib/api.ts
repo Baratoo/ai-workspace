@@ -82,6 +82,31 @@ export interface SkillDetails {
   files: SkillEntry[];
   truncated: boolean;
   findings: SkillFinding[];
+  /** Só em Skills instaladas pelo aplicativo. */
+  origin?: { url: string; commit: string; installedAt: string; modified: boolean } | null;
+}
+
+export interface SkillSource {
+  id: string;
+  repository: string;
+  commit: string;
+  /** `path` é a pasta no repositório; vazio é a raiz. */
+  skills: { path: string; name: string }[];
+}
+
+export interface SkillPreview extends SkillDetails {
+  name: string;
+  description: string | null;
+  /** Prova do que foi mostrado; o backend recusa instalar outra coisa. */
+  fingerprint: string;
+  alreadyExists: boolean;
+  personalWins: boolean;
+}
+
+export interface RemovedSkill {
+  id: string;
+  name: string;
+  removedAt: string;
 }
 
 /** Texto do arquivo, ou o motivo de não poder ser mostrado. */
@@ -130,6 +155,7 @@ const instructions = (projectId: string, key = '') =>
   `${PROJECTS}/${projectId}/instructions${key && `/${key}`}`;
 
 const skills = (projectId: string) => `${PROJECTS}/${projectId}/skills`;
+const imports = (projectId: string) => `${PROJECTS}/${projectId}/skill-imports`;
 const skillQuery = ({ kind, scope, name }: InventoryItem) =>
   new URLSearchParams({ kind, scope, name }).toString();
 
@@ -164,6 +190,20 @@ export const api = {
     get<FileContent>(
       `${skills(projectId)}/file?${skillQuery(item)}&path=${encodeURIComponent(path)}`,
     ),
+  removeSkill: (projectId: string, name: string) =>
+    remove(`${skills(projectId)}/imported/${encodeURIComponent(name)}`),
+  removedSkills: (projectId: string) => get<RemovedSkill[]>(`${skills(projectId)}/removed`),
+  restoreSkill: async (projectId: string, id: string) => {
+    await request(`${skills(projectId)}/removed/${id}`, 'POST');
+  },
+  openSkillSource: (projectId: string, url: string) =>
+    send<SkillSource>('POST', imports(projectId), { url }),
+  prepareSkill: (projectId: string, id: string, path: string) =>
+    send<SkillPreview>('POST', `${imports(projectId)}/${id}/prepare`, { path }),
+  importedFile: (projectId: string, id: string, path: string) =>
+    get<FileContent>(`${imports(projectId)}/${id}/file?path=${encodeURIComponent(path)}`),
+  installSkill: (projectId: string, id: string, fingerprint: string) =>
+    send<{ name: string }>('POST', `${imports(projectId)}/${id}/install`, { fingerprint }),
   personalConfig: () => get<{ allowed: boolean; path: string }>('/api/personal-config'),
   revokePersonalConfig: () => remove('/api/personal-config'),
   entries: (id: string, segments: string[]) =>

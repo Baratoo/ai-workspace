@@ -37,6 +37,8 @@ export interface DesktopBridge {
   getPrograms(): Promise<Program[]>;
   /** Devolve uma mensagem de erro ou nada. O caminho é obtido do backend pelo ID. */
   openProject(projectId: string, program: Program): Promise<string | undefined>;
+  /** Abre no navegador uma página do GitHub; qualquer outro endereço é ignorado. */
+  openGitHub(url: string): Promise<void>;
   openLogs(): Promise<void>;
 }
 
@@ -49,5 +51,6 @@ export const channels = {
   allowPersonalConfig: 'personal-config:allow',
   getPrograms: 'project:programs',
   openProject: 'project:open',
+  openGitHub: 'github:open',
   openLogs: 'logs:open',
 } as const;
