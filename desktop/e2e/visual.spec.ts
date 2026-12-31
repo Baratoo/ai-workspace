@@ -46,7 +46,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       '---\ndescription: Publica o sistema\nallowed-tools: Bash(git push *)\n---\n# Publicar\n',
     );
     mkdirSync(join(temp, 'portal'));
-    spawnSync('git', ['init', '-b', 'main', join(temp, 'portal')]);
+    const git = (...args: string[]) => {
+      const identity = ['-c', 'user.name=Ana', '-c', 'user.email=ana@example.com'];
+      const result = spawnSync('git', ['-C', join(temp, 'portal'), ...identity, ...args]);
+      expect(result.status, String(result.stderr)).toBe(0);
+    };
+    git('init', '-b', 'main');
+    writeFileSync(join(temp, 'portal/CLAUDE.md'), '# Portal\n');
+    git('add', '.');
+    git('commit', '-m', 'Regras do portal');
     writeFileSync(join(temp, 'portal/novo.txt'), 'x');
     await answerPicker(app, temp);
     await page.getByRole('button', { name: 'Adicionar' }).click();
@@ -138,6 +146,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await page.getByRole('button', { name: 'Linha do tempo' }).click();
     await expect(page.getByRole('combobox', { name: 'Período' })).toBeVisible();
+    await expect(page.getByText('Regras do portal')).toBeVisible({ timeout: 15_000 });
     expect(await audit()).toEqual([]);
     await capture('linha-do-tempo');
 

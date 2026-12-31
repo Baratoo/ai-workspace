@@ -54,6 +54,8 @@ async function fakeGitHub(): Promise<{ server: Server; url: string; publish: () 
 const click = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, ...(typeof name === 'string' && { exact: true }) }).click();
 
+const consent = (page: Page) => page.getByRole('checkbox', { name: /sem perguntar/ }).check();
+
 test('importa, edita, atualiza, desfaz, copia e remove uma Skill', async ({ temp }) => {
   const github = await fakeGitHub();
   const running = await launch(join(temp, 'perfil'), { AIW_GITHUB_URL: github.url });
@@ -77,6 +79,9 @@ test('importa, edita, atualiza, desfaz, copia e remove uma Skill', async ({ temp
     await click(page, /publicar\.ps1/);
     await expect(page.getByText('New-Item executado.txt')).toBeVisible();
     expect(existsSync(join(project, '.claude'))).toBe(false);
+    // Libera ferramentas sem perguntar: só instala com o aceite próprio.
+    await expect(page.getByRole('button', { name: 'Instalar', exact: true })).toBeDisabled();
+    await consent(page);
     await click(page, 'Instalar');
     await expect(page.getByText(/iguais aos do commit/)).toBeVisible();
     expect(skill()).toBe(files['skills/deploy/SKILL.md']);
@@ -115,6 +120,7 @@ test('importa, edita, atualiza, desfaz, copia e remove uma Skill', async ({ temp
     await click(page, 'Copiar para…');
     await page.getByRole('combobox', { name: 'Destino' }).selectOption('outro');
     await click(page, 'Revisar cópia');
+    await consent(page);
     await click(page, 'Confirmar');
     await expect(page.getByRole('heading', { name: 'deploy', exact: true })).toBeVisible();
     expect(existsSync(join(other, '.claude/skills/deploy/scripts/publicar.ps1'))).toBe(true);

@@ -8,7 +8,7 @@ import type { Scope } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
 import { FilePicker } from './FilePicker';
 import { hookTypes } from './hook-types';
-import { fromPairs, toLines, toPairs } from './lines';
+import { fromPairs, KEEPS_HIDDEN, toLines, toPairs } from './lines';
 
 type FieldKind = 'text' | 'long' | 'lines' | 'pairs' | 'number' | 'boolean' | string[];
 
@@ -45,7 +45,7 @@ const fieldsByType: Record<string, HookField[]> = {
     {
       key: 'headers',
       label: 'Cabeçalhos',
-      hint: 'Um por linha: Nome=valor. Para segredos, use ${VARIAVEL}. ••• mantém o valor atual.',
+      hint: 'Um por linha: Nome=valor. Para segredos, use ${VARIAVEL}.',
       kind: 'pairs',
     },
     {
@@ -206,7 +206,12 @@ export function HookForm({
             const wide = kind === 'long' || kind === 'lines' || kind === 'pairs';
             return (
               <div key={`${type}:${key}`} className={cn(wide && 'col-span-full')}>
-                <Field label={label} {...(hint !== undefined && { hint })}>
+                <Field
+                  label={label}
+                  {...(hint !== undefined && {
+                    hint: hook && kind === 'pairs' ? `${hint} ${KEEPS_HIDDEN}` : hint,
+                  })}
+                >
                   {(ids) =>
                     Array.isArray(kind) ? (
                       <Select {...ids} value={text} onChange={({ target }) => change(target.value)}>

@@ -19,3 +19,6 @@ export const fromPairs = (pairs: unknown): string =>
   Object.entries((pairs ?? {}) as Record<string, string>)
     .map(([name, value]) => `${name}=${value}`)
     .join('\n');
+
+/** Só faz sentido ao editar: em algo novo não há valor guardado. */
+export const KEEPS_HIDDEN = '••• mantém o valor atual, se o destino for o mesmo.';

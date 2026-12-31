@@ -78,7 +78,7 @@ export function TemplatesView({ picker }: { picker: ReactNode }) {
           })}
         </ul>
       </ListColumn>
-      <main className="@container flex min-h-0 min-w-0 flex-col">
+      <main className="@container flex min-h-0 min-w-0 flex-col [--toolbar:52px]">
         {creating ? (
           <>
             <h2 className="sr-only">Templates</h2>
