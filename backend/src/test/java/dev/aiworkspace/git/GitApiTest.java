@@ -183,8 +183,8 @@ class GitApiTest extends BackendTest {
     /** Controle: com o Git comum o ataque funciona; pelo aplicativo, não. */
     private void assertHarmless(int changes) throws Exception {
         Files.deleteIfExists(marker());
-        run(repository, "status");
-        assertThat(marker()).as("o ataque precisa funcionar no Git comum").exists();
+        var control = execute(repository, "status"); // pode falhar: o ataque não é um filtro válido
+        assertThat(marker()).as("o ataque precisa funcionar no Git comum: " + control).exists();
         Files.delete(marker());
         if (Files.exists(repository.resolve("a.txt"))) {
             Files.setLastModifiedTime(
@@ -223,7 +223,15 @@ class GitApiTest extends BackendTest {
         run(repository, arguments);
     }
 
+    private record Result(int code, String output) {}
+
+    /** Falha com a mensagem do Git: um preparo que não rodou não prova nada. */
     private static void run(Path folder, String... arguments) throws Exception {
+        var result = execute(folder, arguments);
+        assertThat(result.code()).as(List.of(arguments) + " " + result).isZero();
+    }
+
+    private static Result execute(Path folder, String... arguments) throws Exception {
         var command = new ArrayList<>(List.of(TestFiles.gitExecutable().toString()));
         command.addAll(List.of(arguments));
         var process =
@@ -232,7 +240,7 @@ class GitApiTest extends BackendTest {
                         .redirectErrorStream(true)
                         .start();
         process.getOutputStream().close();
-        process.getInputStream().readAllBytes();
-        process.waitFor();
+        var output = new String(process.getInputStream().readAllBytes());
+        return new Result(process.waitFor(), output);
     }
 }
