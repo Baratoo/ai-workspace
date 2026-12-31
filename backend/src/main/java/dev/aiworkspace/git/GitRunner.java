@@ -73,17 +73,20 @@ public class GitRunner {
     InputStream runIn(
             Path folder,
             Path gitDirectory,
+            Path commonDirectory,
             Path workTree,
             List<String> arguments,
             Map<String, String> overrides,
             byte[] input)
             throws GitFailure {
-        // Com os dois definidos, o Git não procura repositório nem obedece a core.worktree.
+        // Com todos definidos, o Git não procura repositório, não relê commondir nem obedece a
+        // core.worktree: usa exatamente o que foi inspecionado.
         return run(
                 folder,
                 arguments,
                 Map.of(
                         "GIT_DIR", gitDirectory.toString(),
+                        "GIT_COMMON_DIR", commonDirectory.toString(),
                         "GIT_WORK_TREE", workTree.toString()),
                 overrides,
                 input);

@@ -168,7 +168,10 @@ class TimelineApiTest extends GitTest {
                 .containsExactly("LOCAL ", "COMMIT repo");
         assertThat(changes(entries.get(0))).containsExactly("SKILL ADDED minha []");
 
+        var local = "/api/timeline/local/" + entries.get(0).get("localId").asString();
+        assertThat(send(request(local)).statusCode()).isEqualTo(200);
         send(request("/api/personal-config").DELETE());
+        assertThat(send(request(local)).statusCode()).isEqualTo(404);
         assertThat(titles(get("/api/timeline"))).containsExactly("instruções");
     }
 
@@ -185,6 +188,23 @@ class TimelineApiTest extends GitTest {
         var timeline = get("/api/timeline");
         assertThat(titles(timeline)).containsExactly("instruções");
         assertThat(timeline.get("problems").toString()).contains("outro: ");
+    }
+
+    @Test
+    void hidesValuesUnderEnvAndHeadersAtAnyLevel() throws Exception {
+        settings(
+                "{\"x\":{\"a\":{\"env\":{\"FOO\":\""
+                        + SECRET
+                        + "\"}}},\"lista\":[{\"nome\":\"n\",\"headers\":{\"X\":\""
+                        + SECRET
+                        + "\"}}]}");
+        git("add", ".");
+        commit("aninhado");
+        var entry = timeline("").at("/entries/0");
+        assertThat(entry.toString()).doesNotContain(SECRET);
+        assertThat(changes(entry))
+                .contains("SETTING ADDED x.a.env.FOO [\"valor oculto\"]")
+                .anySatisfy(change -> assertThat(change).contains("lista [\"[{", "nome", "•••"));
     }
 
     @Test

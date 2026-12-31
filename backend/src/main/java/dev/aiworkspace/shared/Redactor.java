@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
  */
 public final class Redactor {
 
+    // Repetições têm teto: sem ele, um texto longo e hostil levaria minutos para ser analisado.
+
     public static final String HIDDEN = "•••";
 
     private static final Pattern SENSITIVE_NAME =
@@ -26,18 +28,21 @@ public final class Redactor {
     private static final Pattern AUTHORIZATION =
             Pattern.compile("(?i)\\b(bearer|basic)\\s+[^\\s\"']+");
 
-    /** senha=valor, "token": "valor", --api-key valor. */
+    /**
+     * senha=valor, "token": "valor", --api-key valor. O que vem antes do nome não entra no padrão:
+     * fica como está, e procurá-lo em cada posição custaria caro.
+     */
     private static final Pattern NAMED_VALUE =
             Pattern.compile(
-                    "(?i)([\\w-]*(?:token|secret|passw(?:or)?d|senha|api[_-]?key|credential)[\\w-]*"
-                            + "[\"']?\\s*[=: ]\\s*)(\"[^\"]*\"|'[^']*'|[^\\s\"'&]+)");
+                    "(?i)((?:token|secret|passw(?:or)?d|senha|api[_-]?key|credential)[\\w-]{0,64}"
+                            + "[\"']?\\s{0,20}[=: ]\\s{0,20})(\"[^\"]*\"|'[^']*'|[^\\s\"'&]+)");
 
     private static final Pattern URL_USER_INFO =
-            Pattern.compile("(?i)([a-z][a-z0-9+.-]*://)[^/\\s@]+@");
+            Pattern.compile("(?i)([a-z][a-z0-9+.-]{0,30}://)[^/\\s@]+@");
 
     private static final Pattern LONG_RANDOM =
             Pattern.compile(
-                    "\\b(?=[A-Za-z0-9+_-]*\\d)(?=[A-Za-z0-9+_-]*[A-Za-z])[A-Za-z0-9+_-]{32,}");
+                    "\\b(?=[A-Za-z0-9+_-]{0,200}\\d)(?=[A-Za-z0-9+_-]{0,200}[A-Za-z])[A-Za-z0-9+_-]{32,}");
 
     private Redactor() {}
 
@@ -48,12 +53,13 @@ public final class Redactor {
     /** Nome sensível recebendo um valor que não parece exemplo nem variável. */
     private static final Pattern ASSIGNED =
             Pattern.compile(
-                    "(?i)[\\w-]*(?:token|secret|passw(?:or)?d|senha|api[_-]?key|credential)[\\w-]*"
-                            + "[\"']?\\s*[=:]\\s*[\"']?(?=[^\\s\"']*\\d)(?=[^\\s\"']*[a-z])"
+                    "(?i)(?:token|secret|passw(?:or)?d|senha|api[_-]?key|credential)[\\w-]{0,64}"
+                            + "[\"']?\\s{0,20}[=:]\\s{0,20}[\"']?(?=[^\\s\"']{0,200}\\d)(?=[^\\s\"']{0,200}[a-z])"
                             + "[^\\s\"'$<{]{8,}");
 
     private static final Pattern BEARER =
-            Pattern.compile("(?i)\\b(?:bearer|basic)\\s+(?=[^\\s\"']*\\d)[A-Za-z0-9+/_.=-]{16,}");
+            Pattern.compile(
+                    "(?i)\\b(?:bearer|basic)\\s+(?=[^\\s\"']{0,200}\\d)[A-Za-z0-9+/_.=-]{16,}");
 
     /**
      * Linhas que parecem ter uma credencial, em texto livre. Mais tolerante que {@link #redact}:

@@ -93,6 +93,7 @@ export class GitHubAccount {
         scope: 'offline_access',
       });
       if (attempt.signal.aborted) return;
+      requireAccepted(answer);
       const code = text(answer, 'device_code');
       const expiresAt = Date.now() + number(answer, 'expires_in') * 1000;
       const userCode = text(answer, 'user_code');
@@ -158,6 +159,7 @@ export class GitHubAccount {
           seconds = Math.max(seconds + 5, Number(answer['interval']) || 0);
           continue;
         }
+        requireAccepted(answer);
         const session = await this.identify(clientId, answer);
         if (signal.aborted) return;
         await this.options.secret.write(JSON.stringify(session));
@@ -199,20 +201,20 @@ export class GitHubAccount {
           })
         : { error: 'expired_token' };
       if (this.session !== session) return; // desconectou enquanto renovava
-      if (answer['error']) throw new Refused();
+      // Só uma recusa explícita encerra a conta; limite ou proxy no caminho é passageiro.
+      if (typeof answer['error'] === 'string') {
+        this.session = undefined;
+        await this.options.secret.remove();
+        this.setState(this.disconnected('O acesso ao GitHub venceu. Conecte a conta de novo.'));
+        return;
+      }
       const renewed = { ...session, ...tokens(answer) };
       this.session = renewed;
       await this.options.secret.write(JSON.stringify(renewed));
       if (this.session !== renewed) await this.options.secret.remove();
-    } catch (error) {
-      if (this.session !== session || !(error instanceof Refused)) {
-        // Sem rede, segue com o token atual: se já venceu, a própria consulta explica a falha.
-        this.options.log('github: a renovação do acesso não foi concluída');
-        return;
-      }
-      this.session = undefined;
-      await this.options.secret.remove();
-      this.setState(this.disconnected('O acesso ao GitHub venceu. Conecte a conta de novo.'));
+    } catch {
+      // Segue com o token atual: se já venceu, a própria consulta explica a falha.
+      this.options.log('github: a renovação do acesso não foi concluída');
     }
   }
 
@@ -229,10 +231,7 @@ export class GitHubAccount {
     // Um Client ID desconhecido responde 404 ao pedir o código.
     if (response.status === 404) throw new Refused(messages['incorrect_client_credentials']);
     if (response.status >= 500 || response.status === 429) throw new Error('indisponível');
-    const answer = (await response.json()) as Answer;
-    const known = messages[String(answer['error'])];
-    if (known) throw new Refused(known);
-    return answer;
+    return (await response.json()) as Answer;
   }
 
   private fail(signal: AbortSignal, error: unknown): void {
@@ -273,6 +272,12 @@ export class GitHubAccount {
 }
 
 type Answer = Record<string, unknown>;
+
+function requireAccepted(answer: Answer): void {
+  if (answer['error'] !== undefined) {
+    throw new Refused(messages[String(answer['error'])] ?? UNEXPECTED);
+  }
+}
 
 const safely = (): RequestInit => ({
   redirect: 'error',

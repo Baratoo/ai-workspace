@@ -264,7 +264,6 @@ class EnvironmentService {
         var target = config.open(projectId);
         var files = new ArrayList<FileChange>();
         var warnings = new LinkedHashSet<String>();
-        var widens = false;
         for (var item : items) {
             codec.requireValid(item);
             var state = state(item, projectId, target);
@@ -283,7 +282,6 @@ class EnvironmentService {
                 var content = ItemCodec.files(item);
                 files.addAll(installer.changesTo(ref, content));
                 warnings.addAll(ResourceService.attention(ref, content));
-                widens |= installer.widens(ref, content);
             } else {
                 var kind = ItemCodec.type(item.kind());
                 target.put(kind, item.key(), item.content());
@@ -292,10 +290,7 @@ class EnvironmentService {
         }
         files.addAll(target.changes());
         return changes.plan(
-                Draft.of(type, projectId, title, files)
-                        .warn(List.copyOf(warnings))
-                        .widening(widens || target.widens())
-                        .with(Map.of()));
+                Draft.of(type, projectId, title, files).warn(List.copyOf(warnings)).with(Map.of()));
     }
 
     private FileChange instructions(EnvironmentItem item, String projectId) {

@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/format';
 import { Contents } from './Contents';
 import { kinds } from './kinds';
 import { TargetPicker } from './TargetPicker';
+import { WidensConsent } from './WidensConsent';
 
 interface Props {
   kind: ResourceKind;
@@ -30,6 +31,7 @@ export function ResourceImport({ kind, target: given, initialUrl, onClose, onIns
   const [prepared, setPrepared] = useState<PreparedImport>();
   const [target, setTarget] = useState<Target | undefined>(given);
   const [replace, setReplace] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -48,6 +50,7 @@ export function ResourceImport({ kind, target: given, initialUrl, onClose, onIns
 
   async function inspect(from: OpenedImport, path: string, to: Target, replacing: boolean) {
     setChosen(path);
+    setAccepted(false); // o aceite vale só para o que foi inspecionado
     setPrepared(await api.prepareImport(from.id, path, to, replacing));
   }
 
@@ -127,7 +130,12 @@ export function ResourceImport({ kind, target: given, initialUrl, onClose, onIns
         {candidate && (
           <Button
             variant="primary"
-            disabled={busy !== undefined || !prepared || prepared.changeId === null}
+            disabled={
+              busy !== undefined ||
+              !prepared ||
+              prepared.changeId === null ||
+              (prepared.widens && !accepted)
+            }
             onClick={() => prepared && install(prepared)}
           >
             Instalar
@@ -176,6 +184,9 @@ export function ResourceImport({ kind, target: given, initialUrl, onClose, onIns
                   {warning}
                 </p>
               ))}
+              {prepared?.widens && (
+                <WidensConsent className="mt-3" accepted={accepted} onChange={setAccepted} />
+              )}
               {prepared?.reason != null && (
                 <p className="mt-2 text-destructive">{prepared.reason}</p>
               )}

@@ -19,8 +19,6 @@ import dev.aiworkspace.shared.Redactor;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,47 +40,6 @@ public class SettingsService {
                     "acceptEdits",
                     "auto",
                     "bypassPermissions");
-
-    /** Ligar estes itens dispensa uma confirmação ou uma proteção. */
-    private static final Set<String> WIDEN_WHEN_TRUE =
-            Set.of(
-                    "enableAllProjectMcpServers",
-                    "skipDangerousModePermissionPrompt",
-                    "skipAutoPermissionPrompt",
-                    "sandbox.autoAllowBashIfSandboxed",
-                    "sandbox.allowUnsandboxedCommands",
-                    "sandbox.filesystem.disabled");
-
-    private static final Set<String> WIDEN_WHEN_NOT_TRUE =
-            Set.of(
-                    "sandbox.enabled",
-                    "sandbox.failIfUnavailable",
-                    "permissions.blockReadsOutsideWorkingDirectories",
-                    "permissions.blockWritesOutsideWorkingDirectories",
-                    "permissions.denyInsteadOfPrompting",
-                    "disableAutoMode",
-                    "permissions.disableBypassPermissionsMode",
-                    "disableSkillShellExecution");
-
-    private static final Set<String> WIDEN_WHEN_GROWS =
-            Set.of(
-                    "permissions.allow",
-                    "permissions.additionalDirectories",
-                    "enabledMcpjsonServers",
-                    "sandbox.excludedCommands",
-                    "sandbox.filesystem.allowWrite",
-                    "sandbox.filesystem.allowRead",
-                    "sandbox.network.allowedDomains",
-                    "sandbox.network.allowUnixSockets");
-
-    private static final Set<String> WIDEN_WHEN_SHRINKS =
-            Set.of(
-                    "permissions.ask",
-                    "permissions.deny",
-                    "disabledMcpjsonServers",
-                    "sandbox.filesystem.denyRead",
-                    "sandbox.filesystem.denyWrite",
-                    "sandbox.network.deniedDomains");
 
     private final ConfigFiles files;
     private final ChangeService changes;
@@ -235,7 +192,6 @@ public class SettingsService {
         var json = file.require();
         var rule = requireRule(target, key);
         var path = path(key, rule);
-        var before = at(json.root(), path);
         JsonNode node = value == null ? null : JSON.valueToTree(value);
         if (node != null) {
             requireType(key, rule, node);
@@ -250,12 +206,7 @@ public class SettingsService {
             }
         }
         return plan(
-                target,
-                file,
-                key,
-                before,
-                node,
-                node == null ? json.remove(path) : json.set(path, node));
+                target, file, key, node, node == null ? json.remove(path) : json.set(path, node));
     }
 
     /** Acrescenta um item, ou remove o da impressão digital ou da posição dada. */
@@ -311,7 +262,6 @@ public class SettingsService {
                 target,
                 file,
                 key,
-                before,
                 after,
                 after.isEmpty() ? json.remove(path) : json.set(path, after));
     }
@@ -320,7 +270,6 @@ public class SettingsService {
             ConfigTarget target,
             ConfigFiles.ConfigFile file,
             String key,
-            JsonNode before,
             JsonNode after,
             JsonText result) {
         var warnings = new ArrayList<String>();
@@ -336,6 +285,11 @@ public class SettingsService {
             warnings.add(
                     "O Claude Code só aceita este modo na configuração pessoal; aqui será ignorado.");
         }
+        if (after != null && ConfigItems.runsCommand(key)) {
+            warnings.add("O Claude Code vai rodar este comando sozinho no seu computador.");
+            CommandInspector.inspect(ConfigItems.command(key, after))
+                    .forEach(risk -> warnings.add("Atenção: " + risk + "."));
+        }
         return changes.plan(
                 Draft.of(
                                 key.startsWith("permissions.")
@@ -344,8 +298,7 @@ public class SettingsService {
                                 target.projectId(),
                                 (after == null ? "Remover ajuste " : "Alterar ajuste ") + key,
                                 List.of(files.change(target, file, result)))
-                        .warn(warnings)
-                        .widening(widens(key, before, after)));
+                        .warn(warnings));
     }
 
     // Versões do arquivo
@@ -364,84 +317,19 @@ public class SettingsService {
         var then = history.before(file.root(), file.path(), operationId, now).get(file.path());
         return changes.plan(
                 Draft.of(
-                                "setting.restore",
-                                target.projectId(),
-                                "Restaurar " + target.settingsLabel(),
-                                List.of(
-                                        new FileChange(
-                                                file.root(), file.path(), file.content(), then)))
-                        .widening(widens(parse(file.content()), parse(then))));
-    }
-
-    private static JsonNode parse(byte[] content) {
-        try {
-            return content == null
-                    ? JSON.createObjectNode()
-                    : JsonText.parse(dev.aiworkspace.shared.TextDocument.decode(content).text())
-                            .root();
-        } catch (ApiException e) {
-            return JSON.createObjectNode();
-        }
+                        "setting.restore",
+                        target.projectId(),
+                        "Restaurar " + target.settingsLabel(),
+                        List.of(new FileChange(file.root(), file.path(), file.content(), then))));
     }
 
     // Permissões
     // -----------------------------------------------------------------------------------
 
-    /** Compara dois arquivos inteiros. Serve a quem troca vários ajustes de uma vez. */
-    public static boolean widens(JsonNode before, JsonNode after) {
-        var names = new ArrayList<String>(List.of("permissions.defaultMode"));
-        names.addAll(WIDEN_WHEN_TRUE);
-        names.addAll(WIDEN_WHEN_NOT_TRUE);
-        names.addAll(WIDEN_WHEN_GROWS);
-        names.addAll(WIDEN_WHEN_SHRINKS);
-        return names.stream()
-                .anyMatch(name -> {
-                    var path = List.of(name.split("\\."));
-                    return widens(name, at(before, path), at(after, path));
-                });
-    }
-
-    static boolean widens(String key, JsonNode before, JsonNode after) {
-        if (Objects.equals(before, after)) {
-            return false;
-        }
-        if (key.equals("permissions.defaultMode")) {
-            return level(after) > level(before);
-        }
-        if (WIDEN_WHEN_TRUE.contains(key)) {
-            return isTrue(after);
-        }
-        if (WIDEN_WHEN_NOT_TRUE.contains(key)) {
-            return before != null && !before.equals(after) && !isFalse(before);
-        }
-        if (WIDEN_WHEN_GROWS.contains(key)) {
-            return !texts(before).containsAll(texts(after));
-        }
-        return WIDEN_WHEN_SHRINKS.contains(key) && !texts(after).containsAll(texts(before));
-    }
-
-    private static int level(JsonNode mode) {
-        return modeLevel(mode == null ? null : mode.asString(""));
-    }
-
     /** Quanto maior, menos confirmações. Ausente ou desconhecido vale como o padrão. */
     public static int modeLevel(String mode) {
         var index = mode == null ? -1 : MODES.indexOf(mode);
         return index < 0 ? MODES.indexOf("default") : index;
-    }
-
-    private static boolean isTrue(JsonNode node) {
-        return node != null && node.isBoolean() && node.asBoolean();
-    }
-
-    private static boolean isFalse(JsonNode node) {
-        return node.isBoolean() && !node.asBoolean();
-    }
-
-    private static List<String> texts(JsonNode node) {
-        return node == null || !node.isArray()
-                ? List.of()
-                : node.valueStream().map(item -> item.asString("")).toList();
     }
 
     /** {@code Ferramenta} ou {@code Ferramenta(detalhe)}, a forma documentada das regras. */

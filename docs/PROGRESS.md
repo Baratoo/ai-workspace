@@ -4,7 +4,7 @@ Atualizado em 31/12/2026.
 
 ## Situação
 
-Em execução: [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md), uma branch e um PR por entrega.
+O plano [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md) foi executado por inteiro. Próximo passo: provar o GitHub com uma conta real e usar o aplicativo no dia a dia antes de decidir a 1.0.
 
 | Entrega | Situação |
 |---|---|
@@ -13,18 +13,20 @@ Em execução: [plans/0.2-a-0.6.md](plans/0.2-a-0.6.md), uma branch e um PR por 
 | 2. Git e histórico | Na `main` (PR #6) |
 | 3. 0.3: subagents, rules, hooks, MCP e ajustes | Na `main` (PR #7) |
 | 4. 0.4: templates | Na `main` (PR #8) |
-| 5. 0.5: GitHub | Concluída, menos a prova com uma conta real |
-| 6. 0.6: fechamento | Próxima |
+| 5. 0.5: GitHub | Na `main` (PR #9), menos a prova com uma conta real |
+| 6. 0.6: fechamento | Concluída (PR #10) |
 
 ## Última verificação (31/12/2026, Windows 10)
 
 | Verificação | Resultado |
 |---|---|
-| `pnpm test:backend` | 283 testes |
-| `pnpm test` | 135 testes |
+| `pnpm test:backend` | 302 testes |
+| `pnpm test` | 142 testes |
 | `pnpm test:e2e` | 23 testes no Electron real, com axe nos dois temas |
-| `pnpm verify:package` | Aprovado, com atualização da 0.4.0 para a 0.5.0 |
+| `pnpm verify:package` | Instalador 0.6.0 aprovado, com atualização desde a 0.5.0, a 0.1.0 e a 0.0.1 |
 | `pnpm audit` | Sem vulnerabilidades, inclusive no empacotador |
+
+A revisão de segurança por três agentes independentes apontou 23 problemas. Todos foram corrigidos com teste; o que restou de limite está em [SECURITY.md](SECURITY.md).
 
 ## Não verificado
 

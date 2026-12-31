@@ -179,6 +179,43 @@ class ResourceApiTest extends BackendTest {
     }
 
     @Test
+    void copyRestoreAndUndoSayWhenTheyWiden() throws Exception {
+        var copy =
+                Map.of(
+                        "ref",
+                        ref("SKILL", projectId, "deploy"),
+                        "scope",
+                        "PROJECT",
+                        "projectId",
+                        otherId);
+        var plan = body(post("/api/resources/copy", copy));
+        assertThat(plan.get("widens").asBoolean()).isTrue();
+        assertThat(plan.get("warnings").toString()).contains("Bash(git *)", "run.sh");
+
+        var removed =
+                apply(
+                        post(
+                                "/api/resources/remove",
+                                Map.of("ref", ref("SKILL", projectId, "deploy"))));
+        assertThat(
+                        body(post("/api/operations/" + removed + "/undo", Map.of()))
+                                .get("widens")
+                                .asBoolean())
+                .isTrue();
+        var restore =
+                body(
+                        post(
+                                "/api/resources/restore",
+                                Map.of(
+                                        "ref",
+                                        ref("SKILL", projectId, "deploy"),
+                                        "operationId",
+                                        removed)));
+        assertThat(restore.get("widens").asBoolean()).isTrue();
+        assertThat(restore.get("warnings").toString()).contains("Bash(git *)");
+    }
+
+    @Test
     void personalScopeNeedsWritePermission() throws Exception {
         var toPersonal = Map.of("ref", ref("SKILL", projectId, "deploy"), "scope", "USER");
         post("/api/personal-config", Map.of());

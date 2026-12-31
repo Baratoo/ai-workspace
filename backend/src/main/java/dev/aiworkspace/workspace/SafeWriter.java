@@ -73,6 +73,19 @@ public class SafeWriter {
         }
     }
 
+    /** Se o arquivo ainda é o esperado; hash nulo quer dizer que não deve existir. */
+    public boolean matches(Path root, String relativePath, String expectedHash) {
+        if (!Files.exists(root.resolve(relativePath), LinkOption.NOFOLLOW_LINKS)) {
+            return expectedHash == null;
+        }
+        try {
+            var current = Files.readAllBytes(resolver.resolveInside(root, relativePath));
+            return Hashes.sha256(current).equals(expectedHash);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     /** Apaga o arquivo e as pastas que ficarem vazias, sem subir além da primeira. */
     public void delete(Path root, String relativePath, String expectedHash) {
         var target = resolver.resolveInside(root, relativePath);

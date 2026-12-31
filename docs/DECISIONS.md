@@ -59,3 +59,9 @@ Decisões de 31/12/2026. As de 1 a 15 são da Fase 0; da 16 à 30, do MVP; da 31
 | 53 | Todas as listas do GitHub no mesmo formato (`Entry`) | Seis consultas, uma só tela | Um tipo e uma tela para cada |
 | 54 | Desconectar apaga o acesso local; revogar é feito no GitHub | Revogar pela API exige o segredo do App | Guardar o segredo |
 | 55 | Sem renovação automática das listas | O limite de consultas é do usuário | Consultar de tempos em tempos |
+| 56 | Ampliação de permissões verificada em `ChangeService`, por `WideningCheck` | Vale para toda gravação, inclusive desfazer e restaurar; antes, cada módulo precisava lembrar | Cada módulo calcular a sua |
+| 57 | Na dúvida, dizer que amplia, como em `autoMode` ou um modo definido no projeto | O custo é um clique; o engano contrário é silencioso | Avisar só quando é certo |
+| 58 | Operação registrada como pendente antes do primeiro arquivo; a abertura seguinte volta ao que era | Sem isso, uma queda deixava arquivos trocados sem os originais. Voltar é mais seguro que terminar sem o usuário | Terminar a gravação; perguntar na abertura |
+| 59 | A configuração pessoal, ou uma pasta cujo `.claude` é ela, não pode ser projeto | Seria lida e gravada sem as permissões próprias | Aceitar e aplicar as duas regras |
+| 60 | Recusar valor oculto quando o endereço ou o programa muda | O segredo iria para outro destino sem ninguém ver | Avisar e continuar |
+| 61 | Recusar repositório com qualquer `alternates` | O Git leria objetos fora da pasta autorizada, e o caminho tem formas demais para conferir | Conferir cada caminho |

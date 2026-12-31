@@ -1,5 +1,6 @@
 package dev.aiworkspace.history;
 
+import dev.aiworkspace.change.ChangeService;
 import dev.aiworkspace.history.AiChange.Action;
 import dev.aiworkspace.history.AiChange.Kind;
 import dev.aiworkspace.shared.Redactor;
@@ -9,12 +10,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Diferença entre duas versões de settings.json ou .mcp.json, descrita pelo significado. */
 final class ConfigDiff {
+
+    /** Tudo sob env e headers, em qualquer nível: o valor pode ser uma credencial. */
+    private static final Pattern HIDDEN_PARENT = Pattern.compile("(^|\\.)(env|headers)\\.");
 
     private static final JsonMapper JSON = JsonMapper.shared();
 
@@ -170,7 +175,7 @@ final class ConfigDiff {
     }
 
     private static List<String> describe(String name, JsonNode before, JsonNode after) {
-        if (name.startsWith("env.") || Redactor.isSensitiveName(name)) {
+        if (HIDDEN_PARENT.matcher(name).find() || Redactor.isSensitiveName(name)) {
             return List.of("valor oculto");
         }
         if (before == null || after == null) {
@@ -182,7 +187,16 @@ final class ConfigDiff {
     }
 
     private static String show(JsonNode value) {
-        var text = Redactor.redact(value.isString() ? value.asString() : value.toString());
+        // Uma lista pode trazer objetos com env ou cabeçalhos; a máscara de JSON trata os dois.
+        var text =
+                value.isString()
+                        ? Redactor.redact(value.asString())
+                        : value.isContainer()
+                                ? ChangeService.maskJson("{\"\":" + value + "}")
+                                : value.toString();
+        if (value.isContainer()) {
+            text = text.substring(4, text.length() - 1);
+        }
         return text.length() > 200 ? text.substring(0, 200) + "…" : text;
     }
 

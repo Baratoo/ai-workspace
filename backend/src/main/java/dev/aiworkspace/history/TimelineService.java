@@ -25,6 +25,9 @@ import org.springframework.stereotype.Service;
 @Service
 class TimelineService {
 
+    private static final org.slf4j.Logger LOG =
+            org.slf4j.LoggerFactory.getLogger(TimelineService.class);
+
     enum Type {
         COMMIT,
         OPERATION,
@@ -97,10 +100,16 @@ class TimelineService {
                 try {
                     entries.addAll(tasks.get(index).get());
                 } catch (ExecutionException e) {
-                    if (!(e.getCause() instanceof ApiException known)) {
-                        throw new IllegalStateException(e.getCause());
+                    // Um repositório com dados estranhos não pode esconder os outros.
+                    if (!(e.getCause() instanceof ApiException)) {
+                        LOG.warn("Histórico de um projeto não pôde ser lido", e.getCause());
                     }
-                    problems.add(selected.get(index).name() + ": " + known.getBody().getDetail());
+                    problems.add(
+                            selected.get(index).name()
+                                    + ": "
+                                    + (e.getCause() instanceof ApiException known
+                                            ? known.getBody().getDetail()
+                                            : "o histórico não pôde ser lido."));
                 }
             }
         } catch (InterruptedException e) {

@@ -69,6 +69,7 @@ class ImportService {
 
     /**
      * @param changeId prévia a confirmar; nula quando não pode ser instalado
+     * @param widens amplia permissões; a interface pede uma confirmação própria
      * @param reason por que não pode ser instalado
      */
     record Prepared(
@@ -79,6 +80,7 @@ class ImportService {
             boolean exists,
             boolean blocked,
             List<String> warnings,
+            boolean widens,
             String reason,
             String changeId,
             String fingerprint) {}
@@ -192,6 +194,8 @@ class ImportService {
                 failure = e;
             }
         }
+        // A tela já mostra os pontos de atenção em uma lista própria.
+        var shown = ResourceService.attention(target, files);
         return new Prepared(
                 name,
                 header.text("description"),
@@ -201,7 +205,12 @@ class ImportService {
                 findings,
                 exists,
                 blocked,
-                preview == null ? List.of() : preview.warnings(),
+                preview == null
+                        ? List.of()
+                        : preview.warnings().stream()
+                                .filter(text -> !shown.contains(text))
+                                .toList(),
+                preview != null && preview.widens(),
                 failure == null ? null : failure.getBody().getDetail(),
                 preview == null ? null : preview.id(),
                 preview == null ? null : preview.fingerprint());

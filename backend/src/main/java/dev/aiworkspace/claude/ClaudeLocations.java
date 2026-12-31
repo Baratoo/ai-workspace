@@ -66,6 +66,19 @@ public class ClaudeLocations {
         }
     }
 
+    /**
+     * Se a pasta é a configuração pessoal, está dentro dela ou a tem como {@code .claude}, como a
+     * pasta do usuário. Só compara caminhos; não depende da permissão de leitura.
+     */
+    public boolean isPersonal(Path folder) {
+        var personal = real(home).orElse(null);
+        return personal != null
+                && (folder.startsWith(personal)
+                        || real(folder.resolve(".claude"))
+                                .filter(path -> path.startsWith(personal))
+                                .isPresent());
+    }
+
     Path homePath() {
         return home;
     }

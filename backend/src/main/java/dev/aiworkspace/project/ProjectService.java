@@ -1,5 +1,6 @@
 package dev.aiworkspace.project;
 
+import dev.aiworkspace.claude.ClaudeLocations;
 import dev.aiworkspace.shared.ApiException;
 import dev.aiworkspace.workspace.AuthorizedDirectory;
 import dev.aiworkspace.workspace.AuthorizedDirectoryService;
@@ -23,16 +24,19 @@ public class ProjectService {
     private final AuthorizedDirectoryService directories;
     private final AuthorizedPathResolver resolver;
     private final ProjectDiscovery discovery;
+    private final ClaudeLocations locations;
 
     ProjectService(
             ProjectRepository repository,
             AuthorizedDirectoryService directories,
             AuthorizedPathResolver resolver,
-            ProjectDiscovery discovery) {
+            ProjectDiscovery discovery,
+            ClaudeLocations locations) {
         this.repository = repository;
         this.directories = directories;
         this.resolver = resolver;
         this.discovery = discovery;
+        this.locations = locations;
     }
 
     List<ProjectSummary> findAll() {
@@ -79,7 +83,8 @@ public class ProjectService {
             throw ApiException.accessDenied();
         }
         var real = resolver.resolveInside(directory, directory.relativize(path).toString());
-        if (!real.equals(path)) { // trocada por um link depois do cadastro
+        // Trocada por um link depois do cadastro, ou agora dona da configuração pessoal.
+        if (!real.equals(path) || locations.isPersonal(real)) {
             throw ApiException.accessDenied();
         }
         return real;
@@ -89,6 +94,7 @@ public class ProjectService {
     @Transactional
     ProjectSummary addIndividual(String rawPath) {
         var path = resolver.resolveRoot(rawPath);
+        requireNotPersonal(path);
         return summarize(save(directories.authorizeProject(path), path));
     }
 
@@ -102,9 +108,20 @@ public class ProjectService {
                     if (!Files.isDirectory(path)) {
                         throw ApiException.invalidDirectory("Escolha uma pasta existente.");
                     }
+                    requireNotPersonal(path);
                     return summarize(save(directory, path));
                 })
                 .toList();
+    }
+
+    /** Como projeto, a configuração pessoal seria lida e gravada sem a permissão própria dela. */
+    private void requireNotPersonal(Path path) {
+        if (locations.isPersonal(path)) {
+            throw ApiException.rejected(
+                    "PERSONAL_CONFIG",
+                    "Esta pasta guarda a sua configuração pessoal do Claude Code e não pode ser um"
+                            + " projeto. Permita o acesso a ela na aba Claude Code de um projeto.");
+        }
     }
 
     Candidates discover(String directoryId) {
@@ -116,6 +133,7 @@ public class ProjectService {
         var result = discovery.find(root);
         var candidates =
                 result.found().stream()
+                        .filter(item -> !locations.isPersonal(item.path()))
                         .map(item ->
                                 new Candidate(
                                         root.relativize(item.path()).toString(),

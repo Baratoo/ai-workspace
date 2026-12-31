@@ -6,7 +6,7 @@ import { Toolbar } from '@/components/ui/toolbar';
 import type { Fields, McpServer } from '@/lib/api';
 import type { Scope } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
-import { fromPairs, toLines, toPairs } from './lines';
+import { fromPairs, KEEPS_HIDDEN, toLines, toPairs } from './lines';
 
 export interface ServerDraft {
   scope: Scope;
@@ -216,7 +216,7 @@ export function McpForm({
               {text(
                 'env',
                 'Variáveis para o programa',
-                'Uma por linha: NOME=valor. Para segredos, use ${NOME}. ••• mantém o valor atual.',
+                `Uma por linha: NOME=valor. Para segredos, use \${NOME}.${server ? ` ${KEEPS_HIDDEN}` : ''}`,
                 true,
               )}
             </>
@@ -226,7 +226,7 @@ export function McpForm({
               {text(
                 'headers',
                 'Cabeçalhos',
-                'Um por linha: Nome=valor. Use ${VARIAVEL} no lugar do segredo. ••• mantém o valor atual.',
+                `Um por linha: Nome=valor. Para segredos, use \${VARIAVEL}.${server ? ` ${KEEPS_HIDDEN}` : ''}`,
                 true,
               )}
             </>

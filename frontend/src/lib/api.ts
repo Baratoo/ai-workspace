@@ -288,6 +288,8 @@ export interface PreparedImport {
   exists: boolean;
   blocked: boolean;
   warnings: string[];
+  /** Amplia permissões; pede uma confirmação própria. */
+  widens: boolean;
   reason: string | null;
   /** Prévia a confirmar; nula quando não pode ser instalado. */
   changeId: string | null;

@@ -239,13 +239,11 @@ function ServerInfo({
     <div className="min-w-0 flex-1 basis-[280px]">
       <p className="font-medium">{item.name}</p>
       <p className="text-sm text-muted-foreground">
-        {scopeLabels[item.scope]} · {statusLabels[item.status].toLowerCase()}
+        {scopeLabels[item.scope]}, {statusLabels[item.status].toLowerCase()}
         {item.note !== null && `. ${item.note}`}
       </p>
       <p className="font-mono text-xs break-all text-muted-foreground select-text">
-        {server
-          ? server.url || [server.command, ...server.args].join(' ')
-          : item.values.join(' · ')}
+        {server ? server.url || [server.command, ...server.args].join(' ') : item.values.join(', ')}
       </p>
       {problems.map((problem) => (
         <p key={problem} className="text-sm text-destructive">

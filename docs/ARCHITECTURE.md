@@ -68,11 +68,11 @@ São de 2 a 5 consultas à API, dentro do limite de 60 por hora sem conta; os ar
 ## Conjunto de alterações
 
 ```text
-pedido ─► prévia com diferenças ─► confirmação ─► cofre cifrado ─► arquivos ─► registro
-                                                                └─ falhou? volta ao que era
+pedido ─► prévia com diferenças ─► confirmação ─► cofre cifrado ─► registro pendente ─► arquivos ─► concluído
+                                                                                     └─ falhou ou caiu? volta ao que era
 ```
 
-Cada módulo monta um `Draft` com o conteúdo de antes e de depois; `ChangeService` cuida do resto. `ChangeListener` mantém registros próprios em dia, como a origem de uma Skill, inclusive ao desfazer. As mil operações mais recentes ficam guardadas.
+Cada módulo monta um `Draft` com o conteúdo de antes e de depois; `ChangeService` cuida do resto. `ChangeListener` mantém registros próprios em dia, como a origem de uma Skill, inclusive ao desfazer. `WideningCheck` diz se um arquivo amplia permissões; há um para ajustes e outro para Skills e subagents. As mil operações mais recentes ficam guardadas.
 
 `userData/data-key` tem a chave, cifrada pelo Windows. Sem ela o serviço não abre.
 

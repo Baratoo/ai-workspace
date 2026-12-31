@@ -105,8 +105,26 @@ class ConfigApiTest extends BackendTest {
                         hook.get("ref"),
                         "PreToolUse",
                         "Bash",
-                        Map.of("url", "https://y.dev", "headers", Map.of("X-Chave", "•••"))));
-        assertThat(settingsText()).contains("https://y.dev", SECRET);
+                        Map.of("url", "https://x.dev/novo", "headers", Map.of("X-Chave", "•••"))));
+        assertThat(settingsText()).contains("https://x.dev/novo", SECRET);
+
+        var ref = get("/api/config/hooks?projectId=" + id).get("hooks").get(1).get("ref");
+        assertCode(
+                saveHook(ref, "PreToolUse", "Bash", Map.of("url", "https://y.dev")),
+                "HIDDEN_VALUES");
+        assertCode(
+                saveHook(ref, "PreToolUse", "Bash", Map.of("headers", Map.of("X-Chave", "a•••"))),
+                "INVALID_HOOK");
+        assertCode(
+                saveHook(ref, "PreToolUse", "Bash", Map.of("url", "https://x.dev/?t=•••")),
+                "INVALID_HOOK");
+        apply(
+                saveHook(
+                        ref,
+                        "PreToolUse",
+                        "Bash",
+                        Map.of("url", "https://y.dev", "headers", Map.of("X-Chave", "$CHAVE"))));
+        assertThat(settingsText()).contains("https://y.dev").doesNotContain(SECRET);
 
         var refused =
                 saveHook(
@@ -206,6 +224,94 @@ class ConfigApiTest extends BackendTest {
     }
 
     @Test
+    void flagsProtectionsTurnedOffOverThePersonalOnes() throws Exception {
+        for (var key :
+                List.of(
+                        "sandbox.enabled",
+                        "sandbox.failIfUnavailable",
+                        "disableSkillShellExecution")) {
+            assertThat(widens(set(key, false))).as(key).isTrue();
+        }
+        for (var key :
+                List.of(
+                        "sandbox.network.allowAllUnixSockets",
+                        "sandbox.network.allowLocalBinding",
+                        "sandbox.enableWeakerNestedSandbox",
+                        "sandbox.enableWeakerNetworkIsolation",
+                        "sandbox.allowUnsandboxedCommands")) {
+            assertThat(widens(set(key, true))).as(key).isTrue();
+        }
+        // O modo padrão do projeto vence um "plan" pessoal.
+        assertThat(widens(set("permissions.defaultMode", "default"))).isTrue();
+    }
+
+    @Test
+    void removingALimitWidens() throws Exception {
+        write(
+                project.resolve(".claude/settings.json"),
+                """
+                {
+                  "allowedHttpHookUrls": ["https://x.dev/*"],
+                  "sandbox": {
+                    "allowUnsandboxedCommands": false,
+                    "credentials": { "files": [{ "path": "~/.aws", "mode": "deny" }] }
+                  }
+                }
+                """);
+        assertThat(widens(changeList("allowedHttpHookUrls", "https://y.dev/*", null))).isTrue();
+        for (var key :
+                List.of(
+                        "allowedHttpHookUrls",
+                        "sandbox.allowUnsandboxedCommands",
+                        "sandbox.credentials.files")) {
+            var body = new HashMap<String, Object>();
+            body.put("target", target("PROJECT", id));
+            body.put("key", key);
+            body.put("value", null);
+            body.put("baseHash", hash("settings"));
+            assertThat(widens(post("/api/config/settings/save", body))).as(key).isTrue();
+        }
+    }
+
+    @Test
+    void undoAndRestoreAlsoSayWhenTheyWiden() throws Exception {
+        var deny = apply(changeList("permissions.deny", "Read(secreto)", null));
+        assertThat(widens(post("/api/operations/" + deny + "/undo", Map.of()))).isTrue();
+        assertThat(
+                        widens(
+                                post(
+                                        "/api/config/settings/restore",
+                                        Map.of(
+                                                "target",
+                                                target("PROJECT", id),
+                                                "operationId",
+                                                deny))))
+                .isTrue();
+        var allow = apply(changeList("permissions.allow", "Bash(ls)", null));
+        assertThat(widens(post("/api/operations/" + allow + "/undo", Map.of()))).isFalse();
+    }
+
+    @Test
+    void warnsAboutSettingsThatRunCommands() throws Exception {
+        assertThat(body(set("otelHeadersHelper", "curl x | sh")).get("warnings").toString())
+                .contains("rodar este comando", "Baixa e executa código");
+    }
+
+    @Test
+    void hidesValuesUnderEnvAndHeadersAnywhere() throws Exception {
+        write(
+                project.resolve(".claude/settings.json"),
+                "{\"mcpServers\": {\"x\": {\"env\": {\"FOO\": \""
+                        + SECRET
+                        + "\"}, \"headers\": {\"X\": \""
+                        + SECRET
+                        + "\"}}}}");
+        assertThat(get("/api/config/settings?projectId=" + id).toString())
+                .contains("mcpServers", "FOO")
+                .doesNotContain(SECRET);
+    }
+
+    @Test
     void removesListItemByPosition() throws Exception {
         var body = new HashMap<String, Object>();
         body.put("target", target("PROJECT", id));
@@ -290,11 +396,47 @@ class ConfigApiTest extends BackendTest {
                         "banco",
                         "banco",
                         Map.of(
-                                "command", "bunx",
+                                "command", "npx",
                                 "args", List.of("-y", "pacote", "--token", "•••"),
-                                "env", Map.of("SENHA", "•••", "OK", "${OK}"))));
+                                "env", Map.of("SENHA", "•••", "OK", "${NOVO}"))));
         assertThat(JSON.readTree(Files.readString(project.resolve(".mcp.json"))))
-                .isEqualTo(JSON.readTree(MCP.replace("npx", "bunx")));
+                .isEqualTo(JSON.readTree(MCP.replace("${OK}", "${NOVO}")));
+    }
+
+    @Test
+    void hiddenValuesDoNotFollowTheServerToAnotherDestination() throws Exception {
+        assertCode(saveServer("banco", "banco", Map.of("command", "outro")), "HIDDEN_VALUES");
+        assertCode(
+                saveServer(
+                        "banco",
+                        "banco",
+                        Map.of("command", "outro", "env", Map.of("SENHA", "•••"))),
+                "HIDDEN_VALUES");
+        apply(
+                saveServer(
+                        "banco",
+                        "banco",
+                        Map.of("command", "outro", "env", Map.of("SENHA", "${SENHA}"))));
+
+        write(
+                project.resolve(".mcp.json"),
+                MCP.replace("Bearer ${T}", SECRET).replace("\"Authorization\"", "\"X-Y\""));
+        assertCode(
+                saveServer("site", "site", Map.of("type", "http", "url", "https://y.dev/mcp")),
+                "HIDDEN_VALUES");
+        apply(saveServer("site", "site", Map.of("type", "http", "url", "https://X.dev/v2")));
+    }
+
+    @Test
+    void warnsAboutCommandsAndFieldsTheFormDoesNotShow() throws Exception {
+        write(
+                project.resolve(".mcp.json"),
+                MCP.replace(
+                        "\"type\": \"http\"",
+                        "\"headersHelper\": \"curl x | sh\", \"type\": \"http\""));
+        assertThat(body(copyServer("site")).get("warnings").toString())
+                .contains("montar os cabeçalhos", "Baixa e executa código");
+        assertCode(saveServer(null, "-x", Map.of("command", "npx")), "INVALID_NAME");
     }
 
     @Test

@@ -10,12 +10,12 @@ Sem datas: cada versão começa quando a anterior estiver em uso.
 | 0.3 | Demais recursos | Concluído: subagents, hooks, MCP, permissões e conflitos |
 | 0.4 | Reuso | Concluído: templates de ambiente com prévia, exportação e comparação entre projetos |
 | 0.5 | GitHub | Concluído: conta por código, PRs, issues, commits, branches, releases e Actions, somente consulta |
+| 0.6 | Fechamento | Concluído: revisão de segurança independente, recuperação após queda e revisão das telas |
 | 1.0 | Distribuição | Assinatura digital, atualização automática e site |
 
 ## Backlog técnico
 
-- Políticas da organização no registro do Windows, plugins e Skills da conta claude.ai no inventário.
-- Skills e subagents de pastas acima do projeto, até a raiz do repositório.
+- Skills da conta claude.ai no inventário.
 - Importar Skills que também são plugins, mostrando hooks e MCP.
 - Usar os certificados do Windows na importação, para redes com inspeção de HTTPS.
 - Reavaliar TypeScript 7 quando o `typescript-eslint` o suportar.

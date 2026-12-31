@@ -4,6 +4,7 @@ import static dev.aiworkspace.TestFiles.write;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -131,7 +132,53 @@ class GitHistoryApiTest extends GitTest {
         var head = get(api).get("commit").asString();
         assertThat(get(api + "/file?path=.mcp.json&to=" + head).toString())
                 .doesNotContain("SEGREDO9");
+        write(repository.resolve(".claude/settings.local.json"), "{\"env\":{\"T\":\"SEGREDO9\"}}");
+        for (var name :
+                List.of(
+                        ".claude/settings.local.json",
+                        ".claude%5Csettings.local.json",
+                        ".claude//settings.local.json",
+                        "./.claude/./settings.local.json",
+                        ".claude/settings.local.JSON",
+                        ".MCP.json",
+                        ".claude/SETTIN~1.JSO")) {
+            assertThat(send(request(api + "/file?path=" + name)).body())
+                    .as(name)
+                    .doesNotContain("SEGREDO9");
+        }
         assertThat(get(api + "/file?path=b.json&to=" + head).toString()).contains("visível");
+    }
+
+    @Test
+    void survivesStrangeDatesAndSeparatorsInCommits() throws Exception {
+        var tree = execute(repository, "rev-parse", "HEAD^{tree}").output().strip();
+        var file =
+                write(
+                        base.resolve("commit"),
+                        "tree "
+                                + tree
+                                + "\nauthor Ana <t@example.com> 1700000000 -7000\ncommitter Ana"
+                                + " <t@example.com> 1700000000 -7000\n\nassunto\n\n"
+                                + "\u001eforjado\u001f\u001fOutro\u001fx\u001f1\u001fx\u001fx\u001f\n@\n");
+        var hash =
+                execute(
+                                repository,
+                                "hash-object",
+                                "-t",
+                                "commit",
+                                "-w",
+                                "--literally",
+                                file.toString())
+                        .output()
+                        .strip();
+        git("reset", "--soft", hash);
+        var log = get(api + "/log");
+        assertThat(log).hasSize(1);
+        assertThat(log.get(0).get("author").asString()).isEqualTo("Ana");
+        assertThat(log.get(0).get("date").asString()).startsWith("2023-11-14");
+        assertThat(get(api + "/commit?hash=" + hash).get("files")).hasSize(1);
+        assertThat(get("/api/timeline?code=true&projectId=" + api.split("/")[3]).get("problems"))
+                .isEmpty();
     }
 
     @ParameterizedTest

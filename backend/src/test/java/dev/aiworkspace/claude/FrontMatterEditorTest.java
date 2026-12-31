@@ -51,6 +51,22 @@ class FrontMatterEditorTest {
     }
 
     @Test
+    void readsTheOpeningAsClaudeCodeDoes() {
+        for (var opening :
+                List.of("--- \n", "---\t\r\n", "---\n\n", "\uFEFF---\n", "---\u00a0\n")) {
+            var header = FrontMatter.parse(opening + "allowed-tools: Bash\n---\ncorpo");
+            assertThat(header.text("allowed-tools")).as(opening).isEqualTo("Bash");
+            assertThat(header.body()).isEqualTo("corpo");
+        }
+        assertThat(FrontMatter.parse("\n---\nallowed-tools: Bash\n---\n").valid()).isFalse();
+        assertThat(FrontMatter.parse("---\nsem fim").valid()).isFalse();
+        assertThat(FrontMatter.parse("---\n---\ncorpo").body()).isEqualTo("corpo");
+        assertThat(FrontMatter.parse("texto\n---\nmais").valid()).isTrue();
+        assertThat(FrontMatterEditor.set("--- \na: 1\n---\nx", "b", 2))
+                .isEqualTo("--- \na: 1\nb: 2\n---\nx");
+    }
+
+    @Test
     void refusesWhatItCannotEditSafely() {
         assertThatThrownBy(() -> FrontMatterEditor.set("---\na: [\n---\n", "b", "x"))
                 .hasMessageContaining("INVALID_HEADER");

@@ -51,17 +51,27 @@ public class OperationRepository implements ObjectReferences {
         this.jdbc = jdbc;
     }
 
+    /** Confirmado antes de tocar nos arquivos, para que uma queda no meio possa ser desfeita. */
+    void insertPending(String id, Draft draft, List<StoredFile> files) {
+        insert(id, draft, files, "PENDING");
+    }
+
     void insert(String id, Draft draft, List<StoredFile> files) {
+        insert(id, draft, files, "DONE");
+    }
+
+    private void insert(String id, Draft draft, List<StoredFile> files, String state) {
         jdbc.sql(
-                        "INSERT INTO operation (id, project_id, type, title, meta, created_at)"
-                                + " VALUES (?, ?, ?, ?, ?, ?)")
+                        "INSERT INTO operation (id, project_id, type, title, meta, created_at,"
+                                + " state) VALUES (?, ?, ?, ?, ?, ?, ?)")
                 .params(
                         id,
                         draft.projectId(),
                         draft.type(),
                         draft.title(),
                         JSON.writeValueAsString(draft.meta()),
-                        Instant.now().toString())
+                        Instant.now().toString(),
+                        state)
                 .update();
         for (var index = 0; index < files.size(); index++) {
             var file = files.get(index);
@@ -80,7 +90,8 @@ public class OperationRepository implements ObjectReferences {
     /** Sem projeto, traz todas. Da mais nova para a mais antiga. */
     public List<Operation> find(String projectId, int limit) {
         return jdbc.sql(
-                        "SELECT * FROM operation WHERE (? IS NULL OR project_id = ?)"
+                        "SELECT * FROM operation WHERE state <> 'PENDING' AND (? IS NULL OR"
+                                + " project_id = ?)"
                                 + " ORDER BY sequence DESC LIMIT ?")
                 .params(projectId, projectId, limit)
                 .query(ROW_MAPPER)
@@ -90,7 +101,7 @@ public class OperationRepository implements ObjectReferences {
     /** Operações que mexeram no arquivo ou em algo dentro da pasta, da mais nova para a antiga. */
     List<Operation> touching(String root, String location) {
         return jdbc.sql(
-                        "SELECT * FROM operation WHERE id IN (SELECT operation_id FROM operation_file"
+                        "SELECT * FROM operation WHERE state = 'DONE' AND id IN (SELECT operation_id FROM operation_file"
                                 + " WHERE root = ? AND (path = ? OR substr(path, 1, ?) = ?))"
                                 + " ORDER BY sequence DESC")
                 .params(root, location, location.length() + 1, location + "/")
@@ -117,6 +128,32 @@ public class OperationRepository implements ObjectReferences {
                 .list();
     }
 
+    List<Operation> pending() {
+        return jdbc.sql("SELECT * FROM operation WHERE state = 'PENDING' ORDER BY sequence DESC")
+                .query(ROW_MAPPER)
+                .list();
+    }
+
+    void markDone(String id) {
+        jdbc.sql("UPDATE operation SET state = 'DONE' WHERE id = ?").param(id).update();
+    }
+
+    /** Continua no histórico; se voltou inteira ao que era, aparece como desfeita. */
+    void markInterrupted(String id, boolean recovered) {
+        jdbc.sql(
+                        "UPDATE operation SET state = ?, undone_at = ?, title = 'Interrompida: ' ||"
+                                + " title WHERE id = ?")
+                .params(
+                        recovered ? "RECOVERED" : "DONE",
+                        recovered ? Instant.now().toString() : null,
+                        id)
+                .update();
+    }
+
+    void delete(String id) {
+        jdbc.sql("DELETE FROM operation WHERE id = ?").param(id).update();
+    }
+
     void markUndone(String id) {
         jdbc.sql("UPDATE operation SET undone_at = ? WHERE id = ?")
                 .params(Instant.now().toString(), id)
@@ -132,7 +169,7 @@ public class OperationRepository implements ObjectReferences {
     public Optional<Written> lastWritten(String root, String path) {
         return jdbc.sql(
                         "SELECT f.after_object FROM operation_file f JOIN operation o ON o.id ="
-                                + " f.operation_id WHERE f.root = ? AND f.path = ?"
+                                + " f.operation_id WHERE o.state = 'DONE' AND f.root = ? AND f.path = ?"
                                 + " ORDER BY o.sequence DESC LIMIT 1")
                 .params(root, path)
                 .query((rs, rowNum) -> new Written(rs.getString(1)))

@@ -119,6 +119,8 @@ export function missingFrom(
     variables: variables.filter((name) => !known.has(name.toUpperCase())),
     commands: commands.filter(
       (command) =>
+        // Só olhar um caminho de rede já faria o Windows enviar credenciais ao outro computador.
+        !/^\s*[\\/]{2}/.test(command) &&
         // Caminho relativo ou com variável depende de onde o Claude Code abre: não dá para afirmar.
         !/\$\{/.test(command) &&
         (isAbsolute(command)

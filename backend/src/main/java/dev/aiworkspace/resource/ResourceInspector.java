@@ -1,7 +1,9 @@
 package dev.aiworkspace.resource;
 
 import dev.aiworkspace.claude.FrontMatter;
+import dev.aiworkspace.config.SettingsService;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +54,10 @@ public final class ResourceInspector {
 
     static List<Finding> inspect(List<ResourceFile> files, String entry) {
         var findings = new ArrayList<Finding>();
-        var plugin = paths(files, file -> file.path().startsWith(".claude-plugin/"));
+        var plugin =
+                paths(
+                        files,
+                        file -> file.path().toLowerCase(Locale.ROOT).startsWith(".claude-plugin/"));
         add(
                 findings,
                 Level.BLOCKING,
@@ -123,19 +128,35 @@ public final class ResourceInspector {
                 Level.ATTENTION,
                 "HOOKS",
                 "Hooks: comandos disparados por eventos enquanto a Skill está ativa",
-                hooks(header.fields().get("hooks")));
+                hooks(header));
         add(
                 findings,
                 Level.ATTENTION,
                 "ALLOWED_TOOLS",
                 "Ferramentas liberadas sem pedir confirmação",
                 tools(header));
+        // Só subagents usam estes dois campos; em uma Skill não têm efeito, mas merecem leitura.
+        var mode = header.text("permissionMode");
+        if (SettingsService.modeLevel(mode) > SettingsService.modeLevel(null)) {
+            findings.add(
+                    new Finding(
+                            Level.ATTENTION,
+                            "PERMISSION_MODE",
+                            "Modo que pede menos confirmações",
+                            List.of(mode)));
+        }
+        add(
+                findings,
+                Level.ATTENTION,
+                "MCP_SERVERS",
+                "Servidores MCP que inicia ou usa",
+                servers(header));
         if ("fork".equals(header.text("context"))) {
             findings.add(new Finding(Level.INFO, "FORK", "Roda em um subagent", List.of()));
         }
     }
 
-    private static List<String> tools(FrontMatter header) {
+    static List<String> tools(FrontMatter header) {
         if (header.fields().get("allowed-tools") instanceof List<?>) {
             return header.list("allowed-tools", ",");
         }
@@ -143,7 +164,26 @@ public final class ResourceInspector {
         return text == null ? List.of() : TOOL.matcher(text).results().map(m -> m.group()).toList();
     }
 
-    private static List<String> hooks(Object value) {
+    /** Nome, com o comando ou endereço quando o servidor é definido no próprio arquivo. */
+    static List<String> servers(FrontMatter header) {
+        var result = new ArrayList<String>();
+        var value = header.fields().get("mcpServers");
+        for (var item : value instanceof List<?> items ? items : Arrays.asList(value)) {
+            if (item instanceof Map<?, ?> map) {
+                map.forEach((name, server) -> {
+                    var details = new ArrayList<String>();
+                    collect(server, details);
+                    result.add(name + (details.isEmpty() ? "" : ": " + String.join(" ", details)));
+                });
+            } else if (item != null) {
+                result.add(String.valueOf(item));
+            }
+        }
+        return result;
+    }
+
+    static List<String> hooks(FrontMatter header) {
+        var value = header.fields().get("hooks");
         if (!(value instanceof Map<?, ?> events)) {
             return value == null ? List.of() : List.of("formato não reconhecido");
         }
@@ -159,7 +199,7 @@ public final class ResourceInspector {
         return result;
     }
 
-    /** Procura {@code command}, {@code url} e {@code prompt} em qualquer nível. */
+    /** Procura {@code command}, {@code args}, {@code url} e {@code prompt} em qualquer nível. */
     private static void collect(Object node, List<String> commands) {
         if (node instanceof List<?> items) {
             items.forEach(item -> collect(item, commands));
@@ -168,6 +208,9 @@ public final class ResourceInspector {
                 if (map.get(key) != null) {
                     commands.add(String.valueOf(map.get(key)));
                 }
+            }
+            if (map.get("args") instanceof List<?> args) {
+                args.forEach(argument -> commands.add(String.valueOf(argument)));
             }
             map.values().forEach(child -> collect(child, commands));
         }

@@ -17,7 +17,7 @@ class SystemStatusControllerTest extends BackendTest {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body())
-                .contains("\"appVersion\":\"0.5.0\"", "\"schemaVersion\":\"")
+                .contains("\"appVersion\":\"0.6.0\"", "\"schemaVersion\":\"")
                 .contains("\"javaVersion\":\"" + Runtime.version());
     }
 

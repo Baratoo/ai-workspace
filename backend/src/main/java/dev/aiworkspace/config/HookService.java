@@ -234,6 +234,9 @@ class HookService {
             handler = (ObjectNode) find(json, current).deepCopy();
         }
         merge(handler, fields);
+        if (current != null) {
+            requireSameHost((ObjectNode) find(json, current), handler, fields);
+        }
         requireValid(event, handler);
         JsonText after;
         if (current != null
@@ -395,9 +398,39 @@ class HookService {
             } else if (name.equals("headers")) {
                 mergeHeaders(handler, value);
             } else if (!value.equals(before.get(name))) {
+                requireNotHidden(name, value);
                 handler.set(name, JSON.valueToTree(value));
             }
         });
+    }
+
+    /** Texto mascarado que voltasse alterado apagaria o valor real. */
+    private static void requireNotHidden(String name, Object value) {
+        if (String.valueOf(value).contains(Redactor.HIDDEN)) {
+            throw ApiException.rejected(
+                    "INVALID_HOOK",
+                    "O campo " + name + " tem partes ocultas. Preencha o valor inteiro de novo.");
+        }
+    }
+
+    /** Um cabeçalho oculto não pode ir para outro endereço sem que ninguém perceba. */
+    private static void requireSameHost(
+            JsonNode before, JsonNode after, Map<String, Object> fields) {
+        if (McpServers.sameOrigin(before, after)) {
+            return;
+        }
+        var typed = fields.get("headers") instanceof Map<?, ?> map ? map : Map.of();
+        for (var header : after.path("headers").properties()) {
+            var name = header.getKey();
+            var retyped = typed.containsKey(name) && !Redactor.HIDDEN.equals(typed.get(name));
+            if (!header.getValue().asString("").contains("$") && !retyped) {
+                throw ApiException.rejected(
+                        "HIDDEN_VALUES",
+                        "O endereço mudou, e o valor oculto de "
+                                + name
+                                + " iria para ele. Preencha de novo ou remova.");
+            }
+        }
     }
 
     private static void mergeHeaders(ObjectNode handler, Object value) {
@@ -411,6 +444,7 @@ class HookService {
             if (Redactor.HIDDEN.equals(text) && known.isString()) {
                 result.set(String.valueOf(name), known);
             } else {
+                requireNotHidden(String.valueOf(name), text);
                 result.put(String.valueOf(name), String.valueOf(text));
             }
         });

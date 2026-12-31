@@ -169,7 +169,12 @@ function ResourceLibrary() {
           })}
         </ul>
       </ListColumn>
-      <main className="flex min-h-0 min-w-0 flex-col">
+      <main
+        className={cn(
+          'flex min-h-0 min-w-0 flex-col',
+          (importing || library.panel === 'sources') && '[--toolbar:52px]',
+        )}
+      >
         {importing ? (
           <ResourceImport
             key={importing.url}

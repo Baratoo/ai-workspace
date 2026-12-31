@@ -2,6 +2,30 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.6.0]
+
+Ainda não publicada.
+
+### Adicionado
+
+- Se o aplicativo cair no meio de uma mudança com vários arquivos, a abertura seguinte volta ao que era. A linha do tempo mostra a operação como interrompida.
+- Importar, atualizar, copiar, restaurar e desfazer também pedem o aceite próprio quando ampliam permissões.
+- Avisos para subagents que mudam o modo de permissão ou iniciam servidores MCP, e para ajustes e servidores que rodam comandos.
+
+### Segurança
+
+- Correções de uma revisão independente: ver a decisão 56 em diante em `docs/DECISIONS.md`.
+- A pasta da configuração pessoal, ou a que a contém, como a pasta do usuário, não pode ser um projeto.
+- Um valor oculto não acompanha a troca de endereço ou de programa de um servidor MCP ou hook.
+- Valores sob `env` e `headers` ficam ocultos em qualquer nível dos ajustes.
+- Repositórios Git com `alternates` ou nomes de configuração ilegíveis são recusados.
+
+### Corrigido
+
+- Um projeto com problema não impede mais a linha do tempo dos outros.
+- Textos muito longos não prendem mais a busca por credenciais.
+- Uma falha passageira ao ler a conta do GitHub ou a chave local não apaga mais o que estava guardado.
+
 ## [0.5.0]
 
 Ainda não publicada.

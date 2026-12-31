@@ -217,6 +217,8 @@ class LocalHistory {
         var item =
                 repository
                         .find(id)
+                        // O que foi registrado some junto com a permissão.
+                        .filter(found -> found.projectId() != null || locations.personalAllowed())
                         .orElseThrow(() -> ApiException.notFound("Registro não encontrado."));
         var before = repository.previous(item).map(this::content).orElse(null);
         var after = content(item);

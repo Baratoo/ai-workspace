@@ -176,6 +176,19 @@ describe('renovação', () => {
     expect(stored).toBeUndefined();
   });
 
+  it('mantém a conta quando a resposta não é uma recusa do GitHub', async () => {
+    const account = await connected();
+    nearExpiry();
+    for (const [body, status] of [
+      [{ message: 'rate limit' }, 403],
+      [{ error: 'Not Found' }, 404],
+    ] as const) {
+      request.mockResolvedValueOnce(Response.json(body, { status }));
+      expect(await account.token()).toBe('ghu_segredo1');
+      expect(account.state.status).toBe('connected');
+    }
+  });
+
   it('mantém a conta quando falta rede', async () => {
     const account = await connected();
     answers = [new Error('rede')];

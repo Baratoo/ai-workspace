@@ -10,7 +10,6 @@ import dev.aiworkspace.change.WritableRoots;
 import dev.aiworkspace.claude.ClaudeLocations;
 import dev.aiworkspace.claude.FrontMatter;
 import dev.aiworkspace.claude.Scope;
-import dev.aiworkspace.config.SettingsService;
 import dev.aiworkspace.project.ProjectService;
 import dev.aiworkspace.shared.ApiException;
 import dev.aiworkspace.shared.Hashes;
@@ -63,8 +62,7 @@ public class ResourceService {
                                 ref.projectId(),
                                 "Criar " + ref.kind().label() + " " + ref.displayName(),
                                 List.of(change(ref, file.path(), null, file.content())))
-                        .warn(warnings(ref))
-                        .widening(widens(ref, file.path(), "", text)));
+                        .warn(warnings(ref)));
     }
 
     /** Altera ou cria um arquivo do recurso. {@code baseHash} é a versão que o usuário abriu. */
@@ -81,11 +79,10 @@ public class ResourceService {
         }
         return changes.plan(
                 Draft.of(
-                                ref.kind().type("update"),
-                                ref.projectId(),
-                                "Alterar " + ref.kind().label() + " " + ref.displayName(),
-                                List.of(change(ref, path, current, format.encode(text))))
-                        .widening(widens(ref, path, format.text(), text)));
+                        ref.kind().type("update"),
+                        ref.projectId(),
+                        "Alterar " + ref.kind().label() + " " + ref.displayName(),
+                        List.of(change(ref, path, current, format.encode(text)))));
     }
 
     /** Apaga um arquivo auxiliar de uma Skill. */
@@ -128,6 +125,7 @@ public class ResourceService {
             String title,
             Map<String, String> meta) {
         var warnings = new ArrayList<>(warnings(target));
+        var risks = new ArrayList<>(attention(target, files));
         var before = new HashMap<String, byte[]>();
         if (reader.exists(target)) {
             if (!replace) {
@@ -139,7 +137,9 @@ public class ResourceService {
             requireComplete(existing);
             existing.files().forEach(file -> before.put(file.path(), file.content()));
             warnings.add("O destino já tem uma versão, que será substituída.");
+            risks.removeAll(attention(target, existing.files())); // só o que é novidade
         }
+        warnings.addAll(risks);
         var result = new ArrayList<FileChange>();
         for (var file : files) {
             result.add(change(target, file.path(), before.remove(file.path()), file.content()));
@@ -210,19 +210,6 @@ public class ResourceService {
                 .toList();
     }
 
-    public boolean widens(ResourceRef target, List<ResourceFile> files) {
-        var before = reader.exists(target) ? text(target, reader.read(target).files()) : "";
-        return widens(target, target.entry(), before, text(target, files));
-    }
-
-    private static String text(ResourceRef ref, List<ResourceFile> files) {
-        return files.stream()
-                .filter(file -> file.path().equals(ref.entry()))
-                .map(ResourceFile::text)
-                .findFirst()
-                .orElse("");
-    }
-
     public Preview planRemove(ResourceRef ref) {
         requireWritable(ref);
         var contents = reader.read(ref);
@@ -254,6 +241,8 @@ public class ResourceService {
             contents.files().forEach(file -> now.put(ref.locationOf(file.path()), file.content()));
         }
         var then = history.before(root, ref.location(), operationId, now);
+        var risks = new ArrayList<>(attention(ref, resourceFiles(ref, then)));
+        risks.removeAll(attention(ref, resourceFiles(ref, now)));
         var files = new ArrayList<FileChange>();
         then.forEach(
                 (path, content) -> files.add(new FileChange(root, path, now.get(path), content)));
@@ -264,10 +253,23 @@ public class ResourceService {
         });
         return changes.plan(
                 Draft.of(
-                        ref.kind().type("restore"),
-                        ref.projectId(),
-                        "Restaurar " + ref.kind().label() + " " + ref.displayName(),
-                        files));
+                                ref.kind().type("restore"),
+                                ref.projectId(),
+                                "Restaurar " + ref.kind().label() + " " + ref.displayName(),
+                                files)
+                        .warn(risks));
+    }
+
+    /** De caminhos na raiz do escopo para arquivos do recurso. */
+    private static List<ResourceFile> resourceFiles(ResourceRef ref, Map<String, byte[]> contents) {
+        return contents.entrySet().stream()
+                .map(file ->
+                        new ResourceFile(
+                                ref.kind() == ResourceKind.SKILL
+                                        ? file.getKey().substring(ref.location().length() + 1)
+                                        : ref.entry(),
+                                file.getValue()))
+                .toList();
     }
 
     // Origem
@@ -349,21 +351,6 @@ public class ResourceService {
             throw ApiException.rejected(
                     "INVALID_HEADER", "O nome do subagent não pode ter dois-pontos.");
         }
-    }
-
-    /** Skill e comando que aprovam mais ferramentas, ou subagent com modo mais permissivo. */
-    private static boolean widens(ResourceRef ref, String path, String before, String after) {
-        if (!path.equals(ref.entry()) || ref.kind() == ResourceKind.RULE) {
-            return false;
-        }
-        var old = FrontMatter.parse(before);
-        var now = FrontMatter.parse(after);
-        if (ref.kind() == ResourceKind.AGENT) {
-            return SettingsService.modeLevel(now.text("permissionMode"))
-                    > SettingsService.modeLevel(old.text("permissionMode"));
-        }
-        var tools = "[,\\s]+(?![^(]*\\))"; // espaço dentro de Bash(git push *) não separa
-        return !old.list("allowed-tools", tools).containsAll(now.list("allowed-tools", tools));
     }
 
     private static boolean blank(String text) {

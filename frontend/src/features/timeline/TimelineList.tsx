@@ -134,6 +134,8 @@ export function TimelineList({
           const all = [data, ...pages];
           const entries = unique(all.flatMap((page) => page.entries));
           const last = entries.at(-1);
+          // Na tela geral vem logo abaixo do título; no projeto, abaixo do nome dele.
+          const Day = projectId === undefined ? 'h2' : 'h3';
           return (
             <div className="overflow-y-auto pb-6">
               {data.problems.map((problem) => (
@@ -149,7 +151,7 @@ export function TimelineList({
               )}
               {byDay(entries).map(([day, items]) => (
                 <section key={day} aria-label={day}>
-                  <h3 className="border-b bg-rail px-5 py-1.5 text-sm font-medium">{day}</h3>
+                  <Day className="border-b bg-rail px-5 py-1.5 text-sm font-medium">{day}</Day>
                   <ul>
                     {items.map((entry) => (
                       <Entry

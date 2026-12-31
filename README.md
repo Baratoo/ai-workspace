@@ -2,17 +2,20 @@
 
 Aplicativo desktop para ver, organizar e reaproveitar os ambientes do Claude Code dos seus projetos. Tudo roda no seu computador.
 
-> **Situação:** MVP, versão 0.1.0. O que vem a seguir está em [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Situação:** versão 0.6.0, ainda sem publicação. O que vem a seguir está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## O que faz
 
 - **Projetos:** adiciona um a um ou encontra os que estão dentro de uma pasta; abre no Explorador, PowerShell, VS Code ou IntelliJ.
 - **Configurações:** mostra instruções, ajustes, hooks, Skills, subagents e MCP, de onde vêm e o que está em vigor.
 - **CLAUDE.md:** edita com revisão das diferenças, aviso de mudança externa e histórico para restaurar.
-- **Skills:** lista e inspeciona as instaladas; importa do GitHub em commit fixado, depois de mostrar os arquivos.
-- **Git:** branch e alterações pendentes, só leitura.
+- **Skills, subagents e rules:** cria, edita, copia e remove; importa do GitHub em commit fixado, depois de mostrar os arquivos, e avisa de versões novas.
+- **Hooks, permissões, ajustes e MCP:** edita com avisos do que passa a rodar e do que amplia permissões.
+- **Templates:** guarda o ambiente de um projeto e aplica em outro, item a item.
+- **Git e linha do tempo:** histórico, diferenças e a evolução do ambiente de IA, só leitura no Git.
+- **GitHub:** Pull Requests, issues, commits, releases e Actions, só consulta.
 
-Nada é gravado sem confirmação, e nada que venha de terceiros é executado pelo aplicativo.
+Nada é gravado sem confirmação, quase tudo pode ser desfeito, e nada que venha de terceiros é executado pelo aplicativo.
 
 ## Como funciona
 

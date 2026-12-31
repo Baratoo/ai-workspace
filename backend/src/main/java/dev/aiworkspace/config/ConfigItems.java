@@ -10,6 +10,7 @@ import dev.aiworkspace.shared.JsonText;
 import dev.aiworkspace.shared.Redactor;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,18 @@ public class ConfigItems {
 
     private static final JsonMapper JSON = JsonMapper.shared();
     private static final List<String> LISTS = List.of("deny", "ask", "allow");
+
+    private static final Set<String> COMMAND_KEYS =
+            Set.of(
+                    "apiKeyHelper",
+                    "awsAuthRefresh",
+                    "awsCredentialExport",
+                    "customHeadersHelper",
+                    "gcpAuthRefresh",
+                    "otelHeadersHelper",
+                    "statusLine",
+                    "subagentStatusLine",
+                    "fileSuggestion");
 
     public enum Type {
         HOOK,
@@ -293,11 +306,6 @@ public class ConfigItems {
             }
             return result;
         }
-
-        public boolean widens() {
-            return settingsText != settingsFile.json()
-                    && SettingsService.widens(settingsFile.json().root(), settingsText.root());
-        }
     }
 
     public Workspace open(String projectId) {
@@ -315,6 +323,17 @@ public class ConfigItems {
         }
     }
 
+    /** Ajustes cujo valor é um comando que o Claude Code executa. */
+    static boolean runsCommand(String key) {
+        return COMMAND_KEYS.contains(key);
+    }
+
+    static String command(String key, JsonNode value) {
+        return !runsCommand(key)
+                ? ""
+                : value.isString() ? value.asString() : value.path("command").asString("");
+    }
+
     /** O que o usuário precisa saber antes de aceitar esta peça. */
     public static List<String> warnings(Type type, String key, JsonNode content) {
         if (key.startsWith("enabledPlugins") || key.startsWith("extraKnownMarketplaces")) {
@@ -327,7 +346,7 @@ public class ConfigItems {
                 switch (type) {
                     case HOOK -> HookService.action(content.path("handler"));
                     case MCP -> McpService.commandLine(content);
-                    case SETTING -> content.path("command").asString("");
+                    case SETTING -> command(key, content);
                     case PERMISSION -> "";
                 };
         var warnings = new ArrayList<String>();
@@ -339,6 +358,9 @@ public class ConfigItems {
                             + " usa variáveis de ambiente que precisam existir no computador: "
                             + String.join(", ", variables)
                             + ".");
+        }
+        if (type == Type.MCP) {
+            warnings.addAll(McpServers.warnings(key, content));
         }
         if (command.isBlank()) {
             return warnings;

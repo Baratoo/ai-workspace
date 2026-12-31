@@ -122,7 +122,7 @@ function Content({
                           hookTypes[String(hook.fields['type'])] ?? 'Tipo desconhecido',
                           hook.matcher ? `só para ${hook.matcher}` : 'sempre',
                           scopeLabels[hook.ref.target.scope].toLowerCase(),
-                        ].join(' · ')}
+                        ].join(', ')}
                       </p>
                       {hook.risks.map((risk) => (
                         <p key={risk} className="text-sm text-destructive">
